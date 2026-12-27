@@ -19,9 +19,9 @@ Version history lives in [CHANGELOG.md](CHANGELOG.md).
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/2-home.png" width="240" alt="Home">
-  <img src="docs/screenshots/1-cloud.png" width="240" alt="Telegram Cloud">
-  <img src="docs/screenshots/3-tools.png" width="240" alt="Tools">
+  <img src="docs/screenshots/2-home.png" width="30%" alt="Home">
+  <img src="docs/screenshots/1-cloud.png" width="30%" alt="Telegram Cloud">
+  <img src="docs/screenshots/3-tools.png" width="30%" alt="Tools">
 </p>
 
 ## Five UI styles, one app
