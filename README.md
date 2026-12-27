@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/screenshots/icon.png" width="120" alt="Vault X icon"></p>
+
 # Vault X
 
 **Same app but multiple identity.**
@@ -12,6 +14,15 @@ Vault X is fully open source and fully free forever. No premium tier, no ads, no
 > **Release status:** v0.5.0 (versionCode 38) is in testing. Latest public release is v0.4.3.
 
 Version history lives in [CHANGELOG.md](CHANGELOG.md).
+
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/2-home.png" width="240" alt="Home">
+  <img src="docs/screenshots/1-cloud.png" width="240" alt="Telegram Cloud">
+  <img src="docs/screenshots/3-tools.png" width="240" alt="Tools">
+</p>
 
 ## Five UI styles, one app
 
