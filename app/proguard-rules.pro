@@ -1,9 +1,9 @@
-# Release builds use R8 (minify + shrinkResources). Libraries are shrunk, but Vault X's own code is NOT
+# Release builds use R8 (minify + shrinkResources). Libraries are shrunk, but MATIX Files's own code is NOT
 # renamed or stripped: reflection (ViewModels, WorkManager workers, services) and readable crash logs keep working.
 # (gradle.properties also turns R8 "full mode" off: it is stricter about reflection and the libraries below rely on it.)
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
 -keep class kotlin.Metadata { *; }
--keep class com.dparadox.vaultx.** { *; }
+-keep class dev.mahmoud.matixfiles.** { *; }
 -keep class * extends androidx.lifecycle.ViewModel { <init>(...); }
 -keep class * extends androidx.work.ListenableWorker { <init>(...); }
 -dontobfuscate

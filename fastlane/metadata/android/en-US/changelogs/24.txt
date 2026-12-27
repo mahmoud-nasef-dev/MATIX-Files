@@ -1,4 +1,4 @@
-• New: other apps can pick files with Vault X's own screens (system picker → Open from → Vault X)
+• New: other apps can pick files with MATIX Files' own screens (system picker → Open from → MATIX Files)
 • Multi-select and file-type filtering in the picker
 • README now has screenshots and core features; the full history is in CHANGELOG.md
 • New: APK manager in Tools (installed apps and APK files: install, uninstall, extract, share, app info)

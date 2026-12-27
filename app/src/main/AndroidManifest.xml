@@ -22,8 +22,6 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!-- Needed to find Shizuku forks that use a different package name -->
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
     <queries>
@@ -39,7 +37,7 @@
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.VaultX"
-        android:usesCleartextTraffic="true">
+        android:networkSecurityConfig="@xml/network_security_config">
 
         <activity
             android:name=".ui.MainActivity"
@@ -60,7 +58,7 @@
             </intent-filter>
         </activity>
 
-        <!-- File picker for other apps: shows the Vault X screens instead of the system picker -->
+        <!-- File picker for other apps: shows the MATIX Files screens instead of the system picker -->
         <activity
             android:name=".ui.PickerActivity"
             android:exported="true"
@@ -87,10 +85,10 @@
         <activity
             android:name=".ui.TextEditorActivity"
             android:exported="true"
-            android:label="Vault X Editor"
+            android:label="MATIX Files Editor"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode|keyboard|navigation"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter android:label="Vault X Editor">
+            <intent-filter android:label="MATIX Files Editor">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
@@ -143,7 +141,7 @@
                 <data android:mimeType="text/x-diff" />
                 <data android:mimeType="text/x-patch" />
             </intent-filter>
-            <intent-filter android:label="Vault X Editor">
+            <intent-filter android:label="MATIX Files Editor">
                 <action android:name="android.intent.action.EDIT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
@@ -197,7 +195,7 @@
             </intent-filter>
             <!-- Some senders label code files application/octet-stream; match by extension
                  when the URI path actually ends with a known text/code extension. -->
-            <intent-filter android:label="Vault X Editor">
+            <intent-filter android:label="MATIX Files Editor">
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.EDIT" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -268,15 +266,15 @@
         </activity>
 
         
-        <!-- VaultX Installer (powered by Shizuku): appears in the "Open with" chooser
+        <!-- MATIX Files Installer (powered by Shizuku): appears in the "Open with" chooser
              for .apk / .apks / .apkm / .xapk files opened from other apps. -->
         <activity
             android:name=".ui.InstallerActivity"
             android:exported="true"
-            android:label="VaultX Installer"
+            android:label="MATIX Files Installer"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode|keyboard|navigation"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter android:label="VaultX Installer">
+            <intent-filter android:label="MATIX Files Installer">
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.INSTALL_PACKAGE" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -287,7 +285,7 @@
             </intent-filter>
             <!-- APKs labelled with generic archive/binary types (some file managers
                  send these instead of package-archive). -->
-            <intent-filter android:label="VaultX Installer">
+            <intent-filter android:label="MATIX Files Installer">
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.INSTALL_PACKAGE" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -301,7 +299,7 @@
                  pathPattern is a simple glob that does not backtrack over dots, so
                  filenames with several dots (Claude_1.261217.19_merged.apk) need a
                  pattern for each dot count, or the chooser never lists us. -->
-            <intent-filter android:label="VaultX Installer">
+            <intent-filter android:label="MATIX Files Installer">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
@@ -406,7 +404,7 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
-        <!-- Shizuku: lets Vault X ask for permission and receive the Shizuku binder -->
+        <!-- Shizuku: lets MATIX Files ask for permission and receive the Shizuku binder -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
@@ -415,7 +413,7 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
-        <!-- Lists Vault X in the system file picker (read-only). Off until the switch in Settings is on. -->
+        <!-- Lists MATIX Files in the system file picker (read-only). Off until the switch in Settings is on. -->
         <provider
             android:name=".data.files.VaultXDocumentsProvider"
             android:authorities="${applicationId}.documents"

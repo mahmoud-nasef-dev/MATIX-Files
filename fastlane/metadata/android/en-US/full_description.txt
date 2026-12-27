@@ -1,4 +1,4 @@
-<b>Vault X – Your Files. Your Cloud. Your Control.</b>
+<b>MATIX Files – Your Files. Your Cloud. Your Control.</b>
 
 A file manager that also works as your own cloud: back up to Telegram, share files with a private link, and keep everything under your control. No Google Play services needed.
 
@@ -28,4 +28,4 @@ A file manager that also works as your own cloud: back up to Telegram, share fil
 • Built-in FTP server
 • Material You design with Liquid Glass look, light, dark and AMOLED themes
 
-Vault X is free software (GPL v3), has no ads and no tracking.
+MATIX Files is free software (GPL v3), has no ads and no tracking.

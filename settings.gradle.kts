@@ -10,5 +10,5 @@ dependencyResolutionManagement {
         maven("https://jitpack.io") { content { includeGroup("com.github.paradox1905006") } }
     }
 }
-rootProject.name = "VaultX"
+rootProject.name = "MATIX Files"
 include(":app")

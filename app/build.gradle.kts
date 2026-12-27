@@ -6,15 +6,15 @@ plugins {
 }
 
 android {
-    namespace = "com.dparadox.vaultx"
+    namespace = "dev.mahmoud.matixfiles"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.dparadox.vaultx"
+        applicationId = "dev.mahmoud.matixfiles"
         minSdk = 26
         targetSdk = 34
-        versionCode = 42
-        versionName = "0.5.4"
+        versionCode = 43
+        versionName = "1.0.0"
         // TDLib ships ~20 MB of native code per CPU type; keep only what phones need.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

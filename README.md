@@ -1,17 +1,21 @@
-<p align="center"><img src="docs/screenshots/icon.png" width="120" alt="Vault X icon"></p>
+MATIX Files is a fork of Vault X by D.Paradox, licensed under GPL-3.0.
 
-# Vault X
+<p align="center"><img src="docs/screenshots/icon.png" width="120" alt="MATIX Files icon"></p>
+
+# MATIX Files
+
+Developed by Mahmoud Nasef — https://github.com/mahmoud-nasef-dev
 
 **Same app but multiple identity.**
 **Your Files. Your Cloud. Your Control.**
 
-Vault X is an all-in-one Android file manager: five complete UI identities, a full APK manager (clone, sign, downgrade, merge, split install), Telegram cloud backup, self-hosted share links, media tools and viewers — in one app. Kotlin, Jetpack Compose, Material 3.
+MATIX Files is an all-in-one Android file manager: six complete UI identities, a full APK manager (clone, sign, downgrade, merge, split install), Telegram cloud backup, self-hosted share links, media tools and viewers — in one app. Kotlin, Jetpack Compose, Material 3.
 
-Package `com.dparadox.vaultx` · minSdk 26 (Android 8.0) · compile/targetSdk 34 · current source version **0.5.0 (versionCode 38)**
+Package `dev.mahmoud.matixfiles` · minSdk 26 (Android 8.0) · compile/targetSdk 34 · current source version **1.0.0 (versionCode 43)**
 
-Vault X is fully open source and fully free forever. No premium tier, no ads, no account needed — everything it can do, it does for everyone.
+MATIX Files is fully open source and fully free forever. No premium tier, no ads, no account needed — everything it can do, it does for everyone.
 
-> **Release status:** v0.5.0 (versionCode 38) is in testing. Latest public release is v0.4.3.
+> **Release status:** v1.0.0 (versionCode 43) is the current source version.
 
 Version history lives in [CHANGELOG.md](CHANGELOG.md).
 
@@ -24,15 +28,16 @@ Version history lives in [CHANGELOG.md](CHANGELOG.md).
   <img src="docs/screenshots/3-tools.png" width="30%" alt="Tools">
 </p>
 
-## Five UI styles, one app
+## Six UI styles, one app
 
-Most file managers give you dark mode and light mode. Vault X gives you five complete identities — switch in Settings (the app restarts into the new style):
+Most file managers give you dark mode and light mode. MATIX Files gives you six complete identities — switch in Settings (the app restarts into the new style):
 
-1. **Main** — the original clean Vault X look
-2. **Purple Dark** — deep purple-black, bubbly cards, lavender accents
-3. **Cyan Pro / Root Files** — dark navy pro-tool feel with cyan accents
-4. **Dual-Pane** — two independent file panes side by side, built for copying between folders
-5. **Marin** — soft pink anime theme; Marin faces on buttons, cards and toggles (toggle OFF = upset face, ON = happy face)
+1. **MATIX Files** (default) — royal blue, deep navy and cyan brand identity with Lucide icons
+2. **Main (Classic)** — the original clean MATIX Files look
+3. **Purple Dark** — deep purple-black, bubbly cards, lavender accents
+4. **Cyan Pro / Root Files** — dark navy pro-tool feel with cyan accents
+5. **Dual-Pane** — two independent file panes side by side, built for copying between folders
+6. **Marin** — soft pink anime theme; Marin faces on buttons, cards and toggles (toggle OFF = upset face, ON = happy face)
 
 Every style covers every screen — dashboard, files, dual-pane, library, APK manager, settings, editor, viewers, dialogs and menus — and every style works with **Light / Dark / AMOLED** modes plus optional **Liquid Glass**. The hero cards are designed differently per style, not just recoloured, and the in-app logo follows the theme.
 
@@ -45,7 +50,7 @@ Every style covers every screen — dashboard, files, dual-pane, library, APK ma
 - **System file access** (optional Root or Shizuku, Settings): list, open, copy, rename and delete inside `Android/data` and `Android/obb`; root `/` and `/system` browsing in Dual-Pane
 - **Recycle bin**: delete → bin, restore, delete forever, auto-clean after 7/15/30 days
 - **Storage analyzer**: largest files and folders, big files, duplicates, junk and empty folders
-- **File picker for other apps**: other apps' "choose a file" can open Vault X's own screens (multi-select, file-type filtering), and Vault X can appear as a read-only provider in the system picker
+- **File picker for other apps**: other apps' "choose a file" can open MATIX Files's own screens (multi-select, file-type filtering), and MATIX Files can appear as a read-only provider in the system picker
 
 ## APK Manager
 
@@ -53,9 +58,9 @@ Installed apps and APK files on storage, with icons, versions and sizes. Everyth
 
 - **Install / uninstall / extract** — install APKs, uninstall apps, extract / back up an installed app's APK to `Download/VaultX_APKs` (split apps are backed up as one `.apks` bundle; originals and earlier backups are never overwritten)
 - **Clone** — clone an APK with a new package name (default `old.clone1`, then `.clone2`) and app name; rewrites the manifest, provider authorities, custom permissions and process names, strips the old signature and re-signs. Split APKs show a clear unsupported error
-- **Sign** — sign any APK with **V1, V2, V3 in any combination** using a persistent Vault X keystore kept in app-private storage
+- **Sign** — sign any APK with **V1, V2, V3 in any combination** using a persistent MATIX Files keystore kept in app-private storage
 - **Downgrade** — force-downgrade an installed app to an older APK while keeping its data, through **Shizuku** (or Root) with `pm install -d -r`. Shows installed vs APK version and warns first: the signature must match, data written by the newer version can crash the older one, system apps may refuse, split apps are not supported
-- **Split-APK Merge** — merge a split bundle (`.apks` / `.apkm` / `.xapk`) into one standalone APK, signed V1+V2+V3 with the VaultX key; other-CPU splits are skipped. A merged APK cannot update the original install, and signature / Play Integrity checks may fail
+- **Split-APK Merge** — merge a split bundle (`.apks` / `.apkm` / `.xapk`) into one standalone APK, signed V1+V2+V3 with the MATIX Files key; other-CPU splits are skipped. A merged APK cannot update the original install, and signature / Play Integrity checks may fail
 - **Split Install** — install a split bundle directly through Shizuku (or Root) using an install session (`pm install-create` / `install-write` / `install-commit`, so it also works on ROMs without `pm install-multiple`); the original signature is kept, other-CPU splits are skipped, and Merge is offered as a fallback
 - **App details** — permissions (granted/denied), activities / services / receivers / providers, signature SHA-256, install/update dates, min/target SDK, frozen/system/split badges
 - **Batch uninstall** — select several apps and uninstall them in one go through Shizuku (or Root), with a confirmation list
@@ -64,9 +69,9 @@ Installed apps and APK files on storage, with icons, versions and sizes. Everyth
 - **APK compare** — compare two APK files: version, size, package, SDK, whether the signatures match, and the permissions difference
 - **View APK contents** — browse inside an APK like MT Manager: folder tree, file search, sizes, text and image preview, extract files, and `AndroidManifest.xml` decoded into readable XML. Read-only, no extra library.
 
-### VaultX Installer — powered by Shizuku
+### MATIX Files Installer — powered by Shizuku
 
-Vault X registers itself as an installer for `.apk` / `.apks` / `.apkm` / `.xapk` files opened from other apps. Tap an APK in any file manager and **VaultX Installer** appears in the chooser, showing the app icon, name, version (vs the installed one) and size, with Install (Shizuku), system installer, Downgrade (when the APK is older), Merge (for bundles), Clone and View contents.
+MATIX Files registers itself as an installer for `.apk` / `.apks` / `.apkm` / `.xapk` files opened from other apps. Tap an APK in any file manager and **MATIX Files Installer** appears in the chooser, showing the app icon, name, version (vs the installed one) and size, with Install (Shizuku), system installer, Downgrade (when the APK is older), Merge (for bundles), Clone and View contents.
 
 ## Cloud & sharing
 
@@ -77,7 +82,7 @@ Vault X registers itself as an installer for `.apk` / `.apks` / `.apkm` / `.xapk
 - **Google Drive** — Drive browser with your own OAuth client, no Google Play services needed; multiple accounts, upload/download, trash
 - **FTP server** — browse and transfer files from a computer on the same network
 
-Files uploaded in one Telegram mode can only be downloaded in the same mode (file IDs differ). Vault X intentionally has upload + Restore only — there is no dedicated Telegram download feature.
+Files uploaded in one Telegram mode can only be downloaded in the same mode (file IDs differ). MATIX Files intentionally has upload + Restore only — there is no dedicated Telegram download feature.
 
 ## Tools & viewers
 
@@ -87,7 +92,7 @@ Files uploaded in one Telegram mode can only be downloaded in the same mode (fil
 - **Cache cleaner** — clear other apps' cache with Root / Shizuku (no accessibility-permission tricks)
 - **Encrypted vault** — AES-256-GCM secret vault: import files in, export them back out, portable `.vxenc` encrypted files
 - **Viewers** — image (swipe, pinch zoom, rotate), video (Media3: playlist, speed, subtitles, resume, gestures), music with background playback and notification controls, PDF (zoom, rotate, night mode, go to page)
-- **Text editor** — syntax highlighting, line numbers, bracket matching, indent guides, find & replace, undo/redo, wrap, font size, go-to-line; also appears in the system "Open with" chooser as **Vault X Editor**
+- **Text editor** — syntax highlighting, line numbers, bracket matching, indent guides, find & replace, undo/redo, wrap, font size, go-to-line; also appears in the system "Open with" chooser as **MATIX Files Editor**
 - **Library** — images, videos, audio, documents, APK files, compressed and extracted files, new files and favorites in one place
 
 ## Safety & housekeeping
@@ -100,7 +105,7 @@ Files uploaded in one Telegram mode can only be downloaded in the same mode (fil
 
 ## Permissions, explained
 
-Vault X asks only for what its features need, and the powerful ones are optional:
+MATIX Files asks only for what its features need, and the powerful ones are optional:
 
 | Permission | Why |
 |---|---|
@@ -113,7 +118,7 @@ Vault X asks only for what its features need, and the powerful ones are optional
 | Biometric | App lock |
 | Vibrate | Haptic feedback |
 
-Root and Shizuku are **optional**: without them everything works except system-folder access, downgrade, split install, freeze, batch uninstall, clear data/cache of other apps and the cache cleaner. Vault X never asks for accessibility or device-admin permission.
+Root and Shizuku are **optional**: without them everything works except system-folder access, downgrade, split install, freeze, batch uninstall, clear data/cache of other apps and the cache cleaner. MATIX Files never asks for accessibility or device-admin permission.
 
 ## Build & run
 
@@ -139,13 +144,13 @@ export KEY_PASSWORD=<your key password>
 ./gradlew assembleRelease
 ```
 
-Alternatively keep the same values in a `keystore.properties` file at the project root (never commit it) and read them from `app/build.gradle.kts`. Keep your keystore and its password safe — losing them means you can never update your signed builds again. That is your own responsibility; Vault X will never ask for them in chat or anywhere else.
+Alternatively keep the same values in a `keystore.properties` file at the project root (never commit it) and read them from `app/build.gradle.kts`. Keep your keystore and its password safe — losing them means you can never update your signed builds again. That is your own responsibility; MATIX Files will never ask for them in chat or anywhere else.
 
 
 ## Credits
 
-Built by **D.Paradox**. Key open-source libraries: Jetpack Compose / Material 3, Media3, Room, Coil, Ktor, OkHttp, PdfBox-Android, ARSCLib (APK manifest/resources rewrite), AOSP apksig (V1/V2/V3 signing), Bouncy Castle, Apache Commons Compress, Shizuku API, TDLib, cloudflared.
+MATIX Files is developed by **Mahmoud Nasef** (https://github.com/mahmoud-nasef-dev), based on Vault X by **D.Paradox**. Key open-source libraries: Jetpack Compose / Material 3, Media3, Room, Coil, Ktor, OkHttp, PdfBox-Android, ARSCLib (APK manifest/resources rewrite), AOSP apksig (V1/V2/V3 signing), Bouncy Castle, Apache Commons Compress, Shizuku API, TDLib, cloudflared.
 
 ## License
 
-GPL-3.0. Vault X is free and open source, forever — no premium version will ever exist.
+GPL-3.0. MATIX Files is free and open source, forever — no premium version will ever exist.
