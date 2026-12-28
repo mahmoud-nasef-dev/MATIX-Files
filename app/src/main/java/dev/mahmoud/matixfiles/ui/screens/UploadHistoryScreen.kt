@@ -37,7 +37,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val histFmt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
+private val histFmt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US)
 
 /** One line of the history list, whichever table it came from. */
 private data class HistRow(
@@ -200,7 +200,7 @@ fun UploadHistoryScreen(nav: NavController) {
                         Column {
                             Text(r.detail, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(
-                                histFmt.format(Date(r.at)) + " • → " + chName(r.channel),
+                                FileOps.ltr(histFmt.format(Date(r.at))) + " • → " + chName(r.channel),
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline
                             )
                         }

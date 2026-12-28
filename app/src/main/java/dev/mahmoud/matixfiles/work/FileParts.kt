@@ -9,7 +9,7 @@ object FileParts {
 
     data class Info(val base: String, val index: Int, val total: Int)
 
-    fun name(base: String, index: Int, total: Int): String = base + ".part%03dof%03d".format(index, total)
+    fun name(base: String, index: Int, total: Int): String = base + ".part%03dof%03d".format(java.util.Locale.US, index, total)
 
     /** index is 1-based. Returns null when [fileName] is not a part name. */
     fun parse(fileName: String): Info? {

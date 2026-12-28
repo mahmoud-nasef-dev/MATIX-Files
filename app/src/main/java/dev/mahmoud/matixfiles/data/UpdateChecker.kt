@@ -14,9 +14,9 @@ data class ReleaseInfo(
 
 /** Looks at the GitHub releases of the MATIX Files repository and tells which ones are newer than the installed app. */
 object UpdateChecker {
-    const val REPO_URL = "https://github.com/mahmoud-nasef-dev/Vault-X"
+    const val REPO_URL = "https://github.com/mahmoud-nasef-dev/MATIX-Files"
     const val RELEASES_URL = "$REPO_URL/releases"
-    private const val API = "https://api.github.com/repos/mahmoud-nasef-dev/Vault-X/releases?per_page=100"
+    private const val API = "https://api.github.com/repos/mahmoud-nasef-dev/MATIX-Files/releases?per_page=100"
 
     /** "V0.1.20" / "v0.1.20-beta" / "0.1.20" → [0, 1, 20]. */
     fun parseVersion(s: String): List<Int> = Regex("\\d+").findAll(s).mapNotNull { it.value.toIntOrNull() }.toList()

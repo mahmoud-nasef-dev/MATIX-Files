@@ -149,14 +149,14 @@ class TransferTracker {
     fun end() { _state.value = TransferState() }
 
     companion object {
-        fun speedText(bps: Long): String = if (bps <= 0) "measuring…" else dev.mahmoud.matixfiles.data.files.FileOps.formatSize(bps) + "/s"
+        fun speedText(bps: Long): String = if (bps <= 0) "measuring…" else dev.mahmoud.matixfiles.data.files.FileOps.ltr(dev.mahmoud.matixfiles.data.files.FileOps.formatSize(bps).replace("\u200E","") + "/s")
 
         fun etaText(sec: Long): String = when {
             sec < 0 -> "calculating…"
-            sec < 60 -> "${sec}s"
-            sec < 3600 -> "${sec / 60}m ${sec % 60}s"
-            sec < 86_400 -> "${sec / 3600}h ${(sec % 3600) / 60}m"
-            else -> "${sec / 86_400}d ${(sec % 86_400) / 3600}h"
+            sec < 60 -> dev.mahmoud.matixfiles.data.files.FileOps.ltr("${sec}s")
+            sec < 3600 -> dev.mahmoud.matixfiles.data.files.FileOps.ltr("${sec / 60}m ${sec % 60}s")
+            sec < 86_400 -> dev.mahmoud.matixfiles.data.files.FileOps.ltr("${sec / 3600}h ${(sec % 3600) / 60}m")
+            else -> dev.mahmoud.matixfiles.data.files.FileOps.ltr("${sec / 86_400}d ${(sec % 86_400) / 3600}h")
         }
     }
 }

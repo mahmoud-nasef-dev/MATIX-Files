@@ -78,7 +78,7 @@ private sealed interface FileDialog {
     data class ExtractTo(val f: File) : FileDialog
 }
 
-internal val dateFmt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
+internal val dateFmt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US)
 
 @Composable
 fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = viewModel()) {
@@ -99,7 +99,7 @@ fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = vi
     var uploadPick by remember { mutableStateOf<List<File>?>(null) }
     val selecting = vm.selected.isNotEmpty()
     val picker = LocalPicker.current   // set when another app asked for a file
-    val dual = LocalUiStyle.current == UiStyle.DUAL_PANE && picker == null
+    val dual = dev.mahmoud.matixfiles.ui.theme.LocalDualPane.current && picker == null
     var showDashboard by remember { mutableStateOf(false) }
 
     // While items are selected the floating bottom bar is hidden, so the action bar never overlaps it.
@@ -149,7 +149,7 @@ fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = vi
         }
     }
 
-    // Drawer (Purple Dark / Cyan Pro) actions arrive through MainViewModel; consume each one once.
+    // Drawer actions arrive through MainViewModel; consume each one once.
     LaunchedEffect(main.pendingFilesAction) {
         val action = main.pendingFilesAction ?: return@LaunchedEffect
         main.pendingFilesAction = null
@@ -511,6 +511,29 @@ private fun Dashboard(vm: FilesViewModel, nav: NavController, main: MainViewMode
                 onSettings = { nav.navigate("settings") }
             )
         }
+        val low = vm.volumes.firstOrNull()?.let { v ->
+            val freeRatio = v.free.toFloat() / v.total.coerceAtLeast(1L)
+            if (freeRatio < 0.10f) v else null
+        }
+        if (low != null) {
+            item {
+                Card(
+                    Modifier.padding(horizontal = VxSpace.screen).fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f))
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Warning, null, tint = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Storage almost full", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                            Text(dev.mahmoud.matixfiles.data.files.FileOps.ltr("Only ${FileOps.formatSize(low.free).replace("\u200E","")} free (${((low.free.toFloat() / low.total.coerceAtLeast(1L)) * 100).toInt()}%). Large files and old WhatsApp backups are common causes."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        TextButton({ nav.navigate("analyzer") }) { Text("Clean up") }
+                    }
+                }
+            }
+        }
         items(vm.volumes) { v ->
             Box(Modifier.padding(horizontal = VxSpace.screen)) {
                 StorageCard(v, onBrowse = { vm.go(v.root) }, onCloud = { main.tab = 1 }, onShare = { main.tab = 2 })
@@ -549,38 +572,34 @@ private fun StorageCard(v: FileOps.Volume, onBrowse: () -> Unit, onCloud: () -> 
     val anim by animateFloatAsState(used, tween(900), label = "storage")
     val heroFg = heroForeground()
     val ringAccent = MaterialTheme.colorScheme.primary
+    val pct = "${(anim * 100).toInt()}%"
     VxHeroCard(modifier = Modifier.clickable(onClick = onBrowse)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(92.dp), Alignment.Center) {
+            Box(Modifier.size(96.dp), Alignment.Center) {
                 Canvas(Modifier.fillMaxSize().padding(6.dp)) {
-                    val stroke = Stroke(10.dp.toPx(), cap = StrokeCap.Round)
-                    drawArc(heroFg.copy(alpha = 0.22f), 0f, 360f, false, style = stroke, size = Size(size.width, size.height))
+                    val stroke = Stroke(7.dp.toPx(), cap = StrokeCap.Round)
+                    drawArc(heroFg.copy(alpha = 0.18f), -90f, 360f, false, style = stroke, size = Size(size.width, size.height))
                     drawArc(
                         brush = androidx.compose.ui.graphics.Brush.sweepGradient(
-                            listOf(heroFg, ringAccent, heroFg)
+                            listOf(heroFg.copy(alpha = 0.95f), ringAccent, heroFg.copy(alpha = 0.95f))
                         ),
                         startAngle = -90f, sweepAngle = 360f * anim, useCenter = false, style = stroke, size = Size(size.width, size.height)
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${(anim * 100).toInt()}%", style = MaterialTheme.typography.titleMedium, color = heroFg)
+                    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                        Text(pct, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = heroFg)
+                    }
                     Text("used", style = MaterialTheme.typography.labelSmall, color = heroFg.copy(alpha = 0.78f))
                 }
             }
             Spacer(Modifier.width(VxSpace.lg))
             Column(Modifier.weight(1f)) {
                 Text(v.name.uppercase(), style = VxOverline, color = heroFg.copy(alpha = 0.78f))
-                Text(FileOps.formatSize(v.total - v.free), style = MaterialTheme.typography.headlineMedium, color = heroFg, maxLines = 1)
-                Text("${FileOps.formatSize(v.free)} free of ${FileOps.formatSize(v.total)}", style = MaterialTheme.typography.bodySmall, color = heroFg.copy(alpha = 0.80f))
-            }
-            if (LocalUiStyle.current == UiStyle.MARIN) {
-                Spacer(Modifier.width(VxSpace.md))
-                MarinHeroImage(
-                    modifier = Modifier
-                        .width(104.dp)
-                        .height(148.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                )
+                CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                    Text(FileOps.formatSize(v.total - v.free), style = MaterialTheme.typography.headlineMedium, color = heroFg, maxLines = 1)
+                    Text("${FileOps.formatSize(v.free)} free of ${FileOps.formatSize(v.total)}", style = MaterialTheme.typography.bodySmall, color = heroFg.copy(alpha = 0.82f), maxLines = 2)
+                }
             }
         }
         Spacer(Modifier.height(VxSpace.lg))
@@ -599,9 +618,11 @@ private fun Breadcrumbs(cur: File, vm: FilesViewModel) {
         while (f != null) { l.add(0, f); f = f.parent?.let { File(it) } }
         l.takeLast(6)
     }
-    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        items(parts) { f ->
-            TextButton({ vm.go(f) }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text((f.name.ifBlank { "/" }) + " ›", maxLines = 1) }
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            items(parts) { f ->
+                TextButton({ vm.go(f) }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text((f.name.ifBlank { "/" }) + " ›", maxLines = 1) }
+            }
         }
     }
 }
@@ -759,14 +780,12 @@ private fun FileNameText(
 
 @Composable
 fun FileRow(f: File, selected: Boolean, selecting: Boolean, onClick: () -> Unit, onLong: () -> Unit) {
-    val style = LocalUiStyle.current
-    val purple = style == UiStyle.PURPLE_DARK
     // Stat calls (lastModified/length/canRead...) are syscalls; cache the
     // formatted meta per path so recompositions (selection toggles etc.)
     // do not re-stat every visible row on the main thread.
     val meta = remember(f.path) {
         Triple(
-            dateFmt.format(Date(f.lastModified())),
+            FileOps.ltr(dateFmt.format(Date(f.lastModified()))),
             if (f.isDirectory) "" else FileOps.formatSize(f.length()),
             buildString {
                 append(if (f.canRead()) "r" else "-")
@@ -777,69 +796,6 @@ fun FileRow(f: File, selected: Boolean, selecting: Boolean, onClick: () -> Unit,
         )
     }
     val d = meta.first
-    if (style == UiStyle.CYAN_PRO) {
-        val perm = meta.third
-        Row(
-            Modifier.fillMaxWidth()
-                .background(
-                    if (selected) MaterialTheme.colorScheme.primaryContainer
-                    else androidx.compose.ui.graphics.Color.Transparent
-                )
-                .combinedClickable(onClick = onClick, onLongClick = onLong)
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            FileThumb(f, 46)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                FileNameText(f.name, MaterialTheme.typography.titleSmall)
-                Text(
-                    if (f.isDirectory) "$d   $perm"
-                    else "$d   ${meta.second}   $perm",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (selecting) Checkbox(selected, null)
-        }
-        return
-    }
-    if (purple) {
-        Row(
-            Modifier.fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(
-                    if (selected) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainer
-                )
-                .combinedClickable(onClick = onClick, onLongClick = onLong)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            FileThumb(f, 44)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                FileNameText(f.name, MaterialTheme.typography.titleSmall)
-                Text(
-                    if (f.isDirectory) "Folder | $d"
-                    else "${f.extension.uppercase().ifBlank { "File" }} | ${meta.second} | $d",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (selecting) Checkbox(selected, null)
-            else Icon(
-                LucideIcons.ChevronRight, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        return
-    }
     ListItem(
         modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLong),
         headlineContent = { FileNameText(f.name, MaterialTheme.typography.bodyLarge) },
@@ -856,7 +812,7 @@ fun FileRow(f: File, selected: Boolean, selecting: Boolean, onClick: () -> Unit,
 private fun GridCell(f: File, selected: Boolean, selecting: Boolean, onClick: () -> Unit, onLong: () -> Unit) {
     Column(
         Modifier.clip(RoundedCornerShape(16.dp)).combinedClickable(onClick = onClick, onLongClick = onLong)
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else if (LocalUiStyle.current != UiStyle.MAIN) MaterialTheme.colorScheme.surfaceContainer else androidx.compose.ui.graphics.Color.Transparent).padding(6.dp),
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         FileThumb(f, 84)
@@ -921,7 +877,7 @@ internal fun InfoDialog(f: File, onDismiss: () -> Unit, onExtract: () -> Unit) {
             Column {
                 Text("Path: ${f.parent}")
                 Text("Size: ${size?.let { FileOps.formatSize(it) } ?: "calculating…"}")
-                Text("Modified: ${dateFmt.format(Date(f.lastModified()))}")
+                Text("Modified: ${FileOps.ltr(dateFmt.format(Date(f.lastModified())))}")
                 Text("Type: ${if (f.isDirectory) "Folder" else FileOps.mime(f)}")
             }
         },
@@ -951,11 +907,7 @@ private fun QuickTile(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
             .padding(vertical = 14.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (LocalUiStyle.current == UiStyle.MARIN) {
-            MarinFace(MarinFaces.forLabel(label), size = 46.dp)
-        } else {
-            VxIconTile(icon = icon, tint = tint, size = 40.dp)
-        }
+        VxIconTile(icon = icon, tint = tint, size = 40.dp)
         Spacer(Modifier.height(8.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -974,44 +926,52 @@ private fun QuickAccess(vm: FilesViewModel, nav: NavController) {
 
     fun goLibrary(key: String) = nav.navigate("library/" + dev.mahmoud.matixfiles.ui.Nav.enc(key))
 
-    val media = listOf(
+    val categories = listOf(
         Quick("Images", LucideIcons.Image, "images"),
         Quick("Videos", LucideIcons.VideoLibrary, "video"),
-        Quick("Audio", LucideIcons.LibraryMusic, "audio")
+        Quick("Audio", LucideIcons.LibraryMusic, "audio"),
+        Quick("Documents", LucideIcons.Description, "docs"),
+        Quick("APK", Icons.Rounded.Android, "apk"),
+        Quick("New files", LucideIcons.History, "recent")
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Quick access", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            media.forEach { q -> QuickTile(q.icon, q.label, primary, Modifier.weight(1f), { goLibrary(q.route) }) }
-        }
-        Text("Categories", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
-
-        // APK, Documents, then custom shortcuts, then the + tile.
-        val tiles = buildList<@Composable (Modifier) -> Unit> {
-            add { m -> QuickTile(LucideIcons.History, "New files", primary, m, { goLibrary("recent") }) }
-            add { m -> QuickTile(Icons.Rounded.Android, "APK", primary, m, { goLibrary("apk") }) }
-            add { m -> QuickTile(LucideIcons.Description, "Documents", primary, m, { goLibrary("docs") }) }
-            customs.forEach { c ->
-                add { m ->
-                    QuickTile(if (c.type == "dir") LucideIcons.Folder else LucideIcons.Category, c.label, primary, m,
-                        onClick = {
-                            if (c.type == "dir") {
-                                val d = File(c.value)
-                                if (d.isDirectory) vm.go(d) else vm.message = "Folder no longer exists"
-                            } else goLibrary("ext:${c.value}|${c.label}")
-                        },
-                        onLong = { deleting = c })
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Categories", style = MaterialTheme.typography.titleMedium)
+        categories.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                row.forEach { q ->
+                    QuickTile(q.icon, q.label, primary, Modifier.weight(1f), { goLibrary(q.route) })
                 }
-            }
-            add { m -> QuickTile(LucideIcons.Add, "Add", MaterialTheme.colorScheme.secondary, m, { adding = true }) }
-        }
-        tiles.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { t -> t(Modifier.weight(1f)) }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        if (customs.isNotEmpty()) Text("Long-press a custom shortcut to delete it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+
+        if (customs.isNotEmpty() || true) {
+            val extra = buildList<@Composable (Modifier) -> Unit> {
+                customs.forEach { c ->
+                    add { m ->
+                        QuickTile(if (c.type == "dir") LucideIcons.Folder else LucideIcons.Category, c.label, primary, m,
+                            onClick = {
+                                if (c.type == "dir") {
+                                    val d = File(c.value)
+                                    if (d.isDirectory) vm.go(d) else vm.message = "Folder no longer exists"
+                                } else goLibrary("ext:${c.value}|${c.label}")
+                            },
+                            onLong = { deleting = c })
+                    }
+                }
+                add { m -> QuickTile(LucideIcons.Add, "Add", MaterialTheme.colorScheme.secondary, m, { adding = true }) }
+            }
+            if (extra.size > 1 || customs.isNotEmpty()) {
+                Text("More", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+            }
+            extra.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    row.forEach { t -> t(Modifier.weight(1f)) }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            if (customs.isNotEmpty()) Text("Long-press a custom shortcut to delete it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        }
     }
 
     if (adding) AddShortcutDialog(vm.storageRoot(), { adding = false }) { type, value, label ->
@@ -1545,7 +1505,7 @@ private fun DualPane(
     }
 }
 
-private val dualDateFmt = SimpleDateFormat("yy-MM-dd HH:mm", Locale.getDefault())
+private val dualDateFmt = SimpleDateFormat("yy-MM-dd HH:mm", Locale.US)
 
 /**
  * Compact MT Manager-like row: small icon, name (always wraps in full, never
@@ -1585,7 +1545,7 @@ private fun DualRow(f: File, label: String, selected: Boolean, selecting: Boolea
             if (!isUp) Text(
                 remember(f.path, symlink) {
                     buildString {
-                        append(dualDateFmt.format(Date(f.lastModified())))
+                        append(FileOps.ltr(dualDateFmt.format(Date(f.lastModified()))))
                         if (!f.isDirectory) append("  ").append(FileOps.formatSize(f.length()))
                         if (symlink) append("  \u2022 Link")
                     }

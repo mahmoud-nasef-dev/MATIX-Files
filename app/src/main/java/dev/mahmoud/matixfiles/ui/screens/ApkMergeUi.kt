@@ -27,10 +27,6 @@ import dev.mahmoud.matixfiles.data.files.ApkManager
 import dev.mahmoud.matixfiles.data.files.ApkSplitMerge
 import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.data.files.MergeResult
-import dev.mahmoud.matixfiles.ui.components.MarinFace
-import dev.mahmoud.matixfiles.ui.components.MarinFaces
-import dev.mahmoud.matixfiles.ui.theme.LocalUiStyle
-import dev.mahmoud.matixfiles.ui.theme.UiStyle
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -48,22 +44,7 @@ internal fun MergeApkDialog(bundle: File, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = { if (progress == null) onDismiss() },
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (LocalUiStyle.current == UiStyle.MARIN) {
-                    MarinFace(
-                        when {
-                            result != null -> MarinFaces.happy
-                            error != null -> MarinFaces.upset
-                            else -> MarinFaces.excited
-                        },
-                        size = 40.dp
-                    )
-                    Spacer(Modifier.width(10.dp))
-                }
-                Text("Merge to APK")
-            }
-        },
+        title = { Text("Merge to APK") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 when {

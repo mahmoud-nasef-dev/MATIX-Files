@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -106,7 +107,7 @@ fun ShareScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                         Column(Modifier.weight(1f)) {
                             Text(l.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                "Online ${l.online} · Traffic ${FileOps.formatSize(l.traffic)} · Failed tries ${l.failed}",
+                                dev.mahmoud.matixfiles.data.files.FileOps.ltr("Online ${l.online} · Traffic ${FileOps.formatSize(l.traffic).replace("\u200E","")} · Failed tries ${l.failed}"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -150,12 +151,16 @@ fun ShareScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(LucideIcons.Timer, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            "Expires in %dh %02dm %02ds · %s".format(
-                                left / 3600, left % 3600 / 60, left % 60,
-                                if (l.hasPassword) (if (l.username != null) "user: ${l.username}" else "password") else "no password"
+                            dev.mahmoud.matixfiles.data.files.FileOps.ltr(
+                                "Expires in %dh %02dm %02ds \u00b7 %s".format(
+                                    java.util.Locale.US,
+                                    left / 3600, left % 3600 / 60, left % 60,
+                                    if (l.hasPassword) (if (l.username != null) "user: ${l.username}" else "password") else "no password"
+                                )
                             ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.horizontalScroll(rememberScrollState())
                         )
                     }
 

@@ -35,8 +35,8 @@ private val MAX_EDGES = listOf(0 to "Original", 3840 to "3840 px", 2560 to "2560
 private val VIDEO_SIZES = listOf(0 to "Original", 1080 to "1080p", 720 to "720p", 480 to "480p", 360 to "360p")
 private val BITRATES = listOf(0 to "Auto", 4_000_000 to "4 Mbps", 2_000_000 to "2 Mbps", 1_000_000 to "1 Mbps", 500_000 to "0.5 Mbps")
 
-private fun pctText(before: Long, after: Long) =
-    if (before <= 0) "" else { val d = ((before - after) * 100.0 / before).toInt(); if (d >= 0) "−$d%" else "+${-d}%" }
+private fun pctText(before: Long, after: Long): String =
+    if (before <= 0) "" else { val d = ((before - after) * 100.0 / before).toInt(); dev.mahmoud.matixfiles.data.files.FileOps.ltr(if (d >= 0) "−$d%" else "+${-d}%") }
 
 /** Tools → Media compressor: pick photos / videos, choose the options, compress in the background into new files. */
 @Composable
@@ -104,7 +104,7 @@ fun CompressScreen(nav: NavController) {
 
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (picked.isEmpty()) "No files chosen" else "${picked.size} file${if (picked.size == 1) "" else "s"} · ${FileOps.formatSize(picked.sumOf { it.length() })}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    Text(if (picked.isEmpty()) "No files chosen" else dev.mahmoud.matixfiles.data.files.FileOps.ltr("${picked.size} file${if (picked.size == 1) "" else "s"} · ${FileOps.formatSize(picked.sumOf { it.length() }).replace("\u200E","")}"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     Button({ showPicker = true }, enabled = !running) { Icon(LucideIcons.Add, null); Spacer(Modifier.width(4.dp)); Text("Add") }
                 }
             }

@@ -67,7 +67,8 @@ private fun clock(ms: Long): String {
     val h = s / 3600
     val m = (s % 3600) / 60
     val sec = s % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
+    val t = if (h > 0) "%d:%02d:%02d".format(java.util.Locale.US, h, m, sec) else "%02d:%02d".format(java.util.Locale.US, m, sec)
+    return dev.mahmoud.matixfiles.data.files.FileOps.ltr(t)
 }
 
 /**

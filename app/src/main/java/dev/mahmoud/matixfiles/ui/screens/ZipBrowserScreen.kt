@@ -26,8 +26,6 @@ import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.data.files.ZipTools
 import dev.mahmoud.matixfiles.ui.openFile
 import dev.mahmoud.matixfiles.work.FileOpProgress
-import dev.mahmoud.matixfiles.ui.theme.LocalUiStyle
-import dev.mahmoud.matixfiles.ui.theme.UiStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,7 +54,7 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
     var action by remember { mutableStateOf<ZipAction?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<List<String>?>(null) }
-    val fmt = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()) }
+    val fmt = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US) }
 
     val entries by produceState<List<ZipTools.ZEntry>?>(null, zipPath, reload) {
         value = null
@@ -130,14 +128,7 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
             if (entries != null && nodes.isEmpty()) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Empty", color = MaterialTheme.colorScheme.outline) }
             }
-            if (LocalUiStyle.current == UiStyle.CYAN_PRO) {
-                Text(
-                    "Archive",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
-                )
-            }
+
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(nodes, key = { it.path }, contentType = { "row" }) { n ->
                     val sel = n.path in selected
@@ -155,22 +146,14 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
                         headlineContent = { Text(n.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {
                             Text(
-                                if (LocalUiStyle.current == UiStyle.CYAN_PRO) {
-                                    if (n.isDir) (if (n.time > 0) fmt.format(Date(n.time)) else "Folder")
-                                    else "${if (n.time > 0) fmt.format(Date(n.time)) else ""}   ${FileOps.formatSize(n.size)}"
-                                } else if (n.isDir) "Folder"
-                                else "${FileOps.formatSize(n.size)} • ${if (n.time > 0) fmt.format(Date(n.time)) else ""}"
+                                if (n.isDir) "Folder"
+                                else "${FileOps.formatSize(n.size)} • ${if (n.time > 0) FileOps.ltr(fmt.format(Date(n.time))) else ""}"
                             )
                         },
                         leadingContent = {
                             Icon(
                                 if (n.isDir) LucideIcons.Folder else LucideIcons.InsertDriveFile, null,
-                                tint = when {
-                                    !n.isDir -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    LocalUiStyle.current == UiStyle.DUAL_PANE -> MaterialTheme.colorScheme.tertiary
-                                    LocalUiStyle.current == UiStyle.CYAN_PRO -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                },
+                                tint = if (n.isDir) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(36.dp)
                             )
                         },

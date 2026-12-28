@@ -373,7 +373,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
             Card(Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "${xfer.label} ${minOf(xfer.filesDone + 1, maxOf(xfer.filesTotal, 1))} of ${xfer.filesTotal} · ${xfer.percent}%",
+                        dev.mahmoud.matixfiles.data.files.FileOps.ltr("${xfer.label} ${minOf(xfer.filesDone + 1, maxOf(xfer.filesTotal, 1))} of ${xfer.filesTotal} · ${xfer.percent}%"),
                         style = MaterialTheme.typography.titleSmall
                     )
                     LinearProgressIndicator(progress = { xfer.percent / 100f }, modifier = Modifier.fillMaxWidth())
@@ -392,7 +392,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "Restoring ${minOf(restore.filesDone + 1, maxOf(restore.filesTotal, 1))} of ${restore.filesTotal} · ${restore.percent}%",
+                            dev.mahmoud.matixfiles.data.files.FileOps.ltr("Restoring ${minOf(restore.filesDone + 1, maxOf(restore.filesTotal, 1))} of ${restore.filesTotal} · ${restore.percent}%"),
                             Modifier.weight(1f), style = MaterialTheme.typography.titleSmall
                         )
                         TextButton({ RestoreManager.cancel() }) { Text("Cancel") }
@@ -604,7 +604,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                             supportingContent = {
                                 Column {
                                     Text(
-                                        if (live) "UPLOADING · ${xfer.filePercent}% · ${TransferTracker.speedText(xfer.speedBps)} · ${TransferTracker.etaText(xfer.etaSec)} left"
+                                        if (live) dev.mahmoud.matixfiles.data.files.FileOps.ltr("UPLOADING · ${xfer.filePercent}% · ${TransferTracker.speedText(xfer.speedBps).replace("\u200E","")} · ${TransferTracker.etaText(xfer.etaSec).replace("\u200E","")} left")
                                         else q.status + (q.error?.let { " — $it" } ?: "")
                                     )
                                     if (live) LinearProgressIndicator(progress = { xfer.filePercent / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))

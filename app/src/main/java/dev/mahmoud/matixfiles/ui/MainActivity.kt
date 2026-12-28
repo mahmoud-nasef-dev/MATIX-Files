@@ -78,8 +78,23 @@ class MainActivity : AppCompatActivity() {
                 val liquidGlass by sl.settings.liquidGlass.collectAsState(true)
                 val uiStyle by sl.settings.uiStyle.collectAsState("matix")
                 val style = UiStyle.fromKey(uiStyle)
+                val dualPane by sl.settings.dualPane.collectAsState(false)
                 val glassOn = liquidGlass
-                VaultXTheme(mode, liquidGlass, style) {
+                // Migrate removed legacy styles to MATIX; preserve Dual-Pane as a view mode.
+                LaunchedEffect(uiStyle) {
+                    if (UiStyle.isLegacy(uiStyle)) {
+                        if (UiStyle.wasDualPane(uiStyle)) sl.settings.setDualPane(true)
+                        sl.settings.setUiStyle(UiStyle.MATIX.key)
+                    }
+                }
+                // Migrate removed legacy styles to MATIX; preserve Dual-Pane as a view mode.
+                LaunchedEffect(uiStyle) {
+                    if (UiStyle.isLegacy(uiStyle)) {
+                        if (UiStyle.wasDualPane(uiStyle)) sl.settings.setDualPane(true)
+                        sl.settings.setUiStyle(UiStyle.MATIX.key)
+                    }
+                }
+                VaultXTheme(mode, liquidGlass, style, dualPane = dualPane) {
                     LiquidGlassBackdrop(enabled = glassOn) {
                     Surface(Modifier.fillMaxSize(), color = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                         val accepted by sl.settings.termsAccepted.collectAsState(null)
@@ -125,26 +140,34 @@ class MainActivity : AppCompatActivity() {
 }
 
 /**
- * Short calm startup splash: deep navy screen, small centered M icon,
- * then centered "Mahmoud Nasef" before fading into the app.
+ * Splash shown on every app launch: deep navy background, royal M grows calmly in the center,
+ * then fades/moves away as "Mahmoud Nasef" fades in and settles before a soft transition to home.
  */
 @Composable
 private fun MatixSplash(onDone: () -> Unit) {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(1900, easing = LinearEasing))
+        progress.animateTo(1f, tween(durationMillis = 2500, easing = LinearEasing))
         onDone()
     }
     val t = progress.value
     val iconAlpha = when {
-        t < 0.08f -> t / 0.08f
-        t < 0.34f -> 1f
-        t < 0.50f -> 1f - ((t - 0.34f) / 0.16f)
+        t < 0.10f -> t / 0.10f
+        t < 0.42f -> 1f
+        t < 0.58f -> 1f - ((t - 0.42f) / 0.16f)
         else -> 0f
     }
-    val iconScale = 0.86f + 0.14f * (t / 0.34f).coerceIn(0f, 1f)
-    val textAlpha = ((t - 0.50f) / 0.18f).coerceIn(0f, 1f)
-    val overlayAlpha = 1f - ((t - 0.86f) / 0.14f).coerceIn(0f, 1f)
+    val iconScale = when {
+        t < 0.42f -> 0.62f + 0.38f * (t / 0.42f).coerceIn(0f, 1f)
+        else -> 1.0f + 0.06f * ((t - 0.42f) / 0.16f).coerceIn(0f, 1f)
+    }
+    val iconShift = when {
+        t < 0.42f -> 0f
+        else -> -18f * ((t - 0.42f) / 0.16f).coerceIn(0f, 1f)
+    }
+    val textAlpha = ((t - 0.56f) / 0.14f).coerceIn(0f, 1f)
+    val textShift = (1f - ((t - 0.56f) / 0.18f).coerceIn(0f, 1f)) * 14f
+    val overlayAlpha = 1f - ((t - 0.88f) / 0.12f).coerceIn(0f, 1f)
     Box(
         Modifier
             .fillMaxSize()
@@ -156,20 +179,21 @@ private fun MatixSplash(onDone: () -> Unit) {
             painter = painterResource(R.drawable.ic_matix_logo),
             contentDescription = null,
             modifier = Modifier
-                .size(76.dp)
+                .size(84.dp)
                 .graphicsLayer {
                     alpha = iconAlpha
                     scaleX = iconScale
                     scaleY = iconScale
+                    translationY = iconShift
                 }
         )
         Text(
             "Mahmoud Nasef",
             color = Color.White,
-            style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp),
+            style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
             modifier = Modifier.graphicsLayer {
                 alpha = textAlpha
-                translationY = (1f - textAlpha) * 16f
+                translationY = textShift
             }
         )
     }

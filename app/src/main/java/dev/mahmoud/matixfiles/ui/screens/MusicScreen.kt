@@ -40,7 +40,7 @@ import androidx.navigation.NavController
 import dev.mahmoud.matixfiles.VaultXApp
 import kotlinx.coroutines.delay
 
-private fun fmt(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%02d:%02d".format(s / 60, s % 60) }
+private fun fmt(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return dev.mahmoud.matixfiles.data.files.FileOps.ltr("%02d:%02d".format(java.util.Locale.US, s / 60, s % 60)) }
 
 /** Full music player: cover art (blurred) as background, or a dark-gray note when the song has no cover. */
 @Composable

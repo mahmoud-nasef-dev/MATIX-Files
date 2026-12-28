@@ -33,10 +33,6 @@ import dev.mahmoud.matixfiles.data.files.ApkContents
 import dev.mahmoud.matixfiles.data.files.ApkManager
 import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.data.files.ZipTools
-import dev.mahmoud.matixfiles.ui.components.MarinFace
-import dev.mahmoud.matixfiles.ui.components.MarinFaces
-import dev.mahmoud.matixfiles.ui.theme.LocalUiStyle
-import dev.mahmoud.matixfiles.ui.theme.UiStyle
 import dev.mahmoud.matixfiles.work.FileOpProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -154,20 +150,14 @@ fun ApkContentsView(apk: File, onClose: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (LocalUiStyle.current == UiStyle.MARIN) {
-                            MarinFace(MarinFaces.cool, 36.dp)
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Text(
-                            when {
-                                selected.isNotEmpty() -> "${selected.size} selected"
-                                dir.isEmpty() -> apk.name
-                                else -> "${apk.name}/$dir"
-                            },
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        when {
+                            selected.isNotEmpty() -> "${selected.size} selected"
+                            dir.isEmpty() -> apk.name
+                            else -> "${apk.name}/$dir"
+                        },
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
                 },
                 navigationIcon = {
                     IconButton({

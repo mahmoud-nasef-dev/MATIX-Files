@@ -31,7 +31,7 @@ private fun openInBrowser(ctx: Context, url: String) {
 /** Opens the APK of [r] in the browser (the browser downloads it), or the release page when it has no APK. */
 internal fun downloadRelease(ctx: Context, r: ReleaseInfo) = openInBrowser(ctx, r.apkUrl ?: r.pageUrl)
 
-private fun sizeText(b: Long) = if (b <= 0) "" else " · %.1f MB".format(b / 1048576.0)
+private fun sizeText(b: Long) = if (b <= 0) "" else dev.mahmoud.matixfiles.data.files.FileOps.ltr(" · %.1f MB".format(java.util.Locale.US, b / 1048576.0))
 
 /** Settings → App updates: repository link, automatic check switch, manual check and the list of newer versions. */
 @Composable
@@ -101,7 +101,13 @@ internal fun AutoUpdateCheck() {
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         val s = sl.settings
-        if (!s.updateAutoAsked.first()) { ask = true; return@LaunchedEffect }
+        if (!s.updateAutoAsked.first()) {
+            // Automatic checks stay off until the user explicitly answers the first-launch prompt,
+            // even if an older install left an unused enabled flag behind.
+            if (s.updateAuto.first()) s.setUpdateAuto(false)
+            ask = true
+            return@LaunchedEffect
+        }
         if (!s.updateAuto.first()) return@LaunchedEffect
         if (System.currentTimeMillis() - s.updateLastCheck.first() < 12 * 3600_000L) return@LaunchedEffect
         UpdateChecker.fetch(sl.http).onSuccess { all ->

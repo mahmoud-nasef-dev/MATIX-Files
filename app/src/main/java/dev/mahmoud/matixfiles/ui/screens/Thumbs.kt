@@ -43,10 +43,6 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import dev.mahmoud.matixfiles.data.files.FileKind
 import dev.mahmoud.matixfiles.data.files.FileOps
-import dev.mahmoud.matixfiles.ui.components.MarinFace
-import dev.mahmoud.matixfiles.ui.components.MarinFaces
-import dev.mahmoud.matixfiles.ui.theme.LocalUiStyle
-import dev.mahmoud.matixfiles.ui.theme.UiStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -141,9 +137,7 @@ fun FileThumb(f: File, size: Int) {
         }
         FileKind.ARCHIVE -> Tile(LucideIcons.FolderZip, Color(0xFF55706A), m, size)
         FileKind.TEXT -> Tile(LucideIcons.Description, Color(0xFF5C6BC0), m, size)
-        FileKind.DIR -> if (LocalUiStyle.current == UiStyle.MARIN) {
-            Box(Modifier.size(size.dp), Alignment.Center) { MarinFace(MarinFaces.forLabel(f.name), size = (size * 0.92f).dp) }
-        } else Box(m, Alignment.Center) { Icon(LucideIcons.Folder, null, tint = if (LocalUiStyle.current == UiStyle.DUAL_PANE) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary, modifier = Modifier.size((size * 0.8f).dp)) }
+        FileKind.DIR -> Box(m, Alignment.Center) { Icon(LucideIcons.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size((size * 0.8f).dp)) }
         else -> Tile(LucideIcons.InsertDriveFile, Color(0xFF78909C), m, size)
     }
 }

@@ -82,7 +82,7 @@ fun InAppFilePicker(
                     Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Nothing here", style = MaterialTheme.typography.bodyMedium) }
                 } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                     items(items, key = { it.path }, contentType = { if (it.isDirectory) "dir" else "file" }) { f ->
-                        val date = remember(f.path) { dateFmt.format(Date(f.lastModified())) }
+                        val date = remember(f.path) { FileOps.ltr(dateFmt.format(Date(f.lastModified()))) }
                         ListItem(
                             modifier = Modifier.clickable {
                                 when {

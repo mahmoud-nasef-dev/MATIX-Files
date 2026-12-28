@@ -47,38 +47,26 @@ import androidx.navigation.NavController
 import dev.mahmoud.matixfiles.R
 import dev.mahmoud.matixfiles.VaultXApp
 import dev.mahmoud.matixfiles.data.db.BackupFolder
-import dev.mahmoud.matixfiles.ui.components.MarinFace
-import dev.mahmoud.matixfiles.ui.components.MarinFaces
-import dev.mahmoud.matixfiles.ui.components.MarinToggle
 import dev.mahmoud.matixfiles.work.BackupScheduler
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    val alt = dev.mahmoud.matixfiles.ui.theme.LocalUiStyle.current != dev.mahmoud.matixfiles.ui.theme.UiStyle.MAIN
-    if (alt) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val (icon, rawTint) = sectionIcon(title)
-            // Pastel tints read well on dark; deepen them on light appearances.
-            val tint = if (dev.mahmoud.matixfiles.ui.theme.LocalVxDark.current) rawTint
-                else androidx.compose.ui.graphics.lerp(rawTint, Color.Black, 0.42f)
-            if (dev.mahmoud.matixfiles.ui.theme.LocalUiStyle.current == dev.mahmoud.matixfiles.ui.theme.UiStyle.MARIN) {
-                MarinFace(MarinFaces.forLabel(title), size = 40.dp)
-            } else {
-                Box(
-                    Modifier.size(38.dp).clip(CircleShape).background(tint.copy(alpha = 0.22f)),
-                    contentAlignment = Alignment.Center
-                ) { Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp)) }
-            }
-            Spacer(Modifier.width(12.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-        }
-    } else {
-        dev.mahmoud.matixfiles.ui.components.VxSectionLabel(title)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val (icon, rawTint) = sectionIcon(title)
+        // Pastel tints read well on dark; deepen them on light appearances.
+        val tint = if (dev.mahmoud.matixfiles.ui.theme.LocalVxDark.current) rawTint
+            else androidx.compose.ui.graphics.lerp(rawTint, Color.Black, 0.42f)
+        Box(
+            Modifier.size(38.dp).clip(CircleShape).background(tint.copy(alpha = 0.22f)),
+            contentAlignment = Alignment.Center
+        ) { Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp)) }
+        Spacer(Modifier.width(12.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     }
     dev.mahmoud.matixfiles.ui.components.VxCard(Modifier.fillMaxWidth()) { Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
 }
@@ -107,16 +95,8 @@ private fun sectionIcon(title: String): Pair<androidx.compose.ui.graphics.vector
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (dev.mahmoud.matixfiles.ui.theme.LocalUiStyle.current == dev.mahmoud.matixfiles.ui.theme.UiStyle.MARIN) {
-            MarinFace(if (checked) MarinFaces.happy else MarinFaces.upset, size = 36.dp, grayscale = !checked)
-            Spacer(Modifier.width(10.dp))
-        }
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        if (dev.mahmoud.matixfiles.ui.theme.LocalUiStyle.current == dev.mahmoud.matixfiles.ui.theme.UiStyle.MARIN) {
-            MarinToggle(checked, onChange)
-        } else {
-            VxSwitch(checked, onChange)
-        }
+        VxSwitch(checked, onChange)
     }
 }
 
@@ -130,6 +110,7 @@ fun SettingsScreen(nav: NavController) {
     val theme by s.theme.collectAsState("system")
     val liquidGlass by s.liquidGlass.collectAsState(true)
     val uiStyleKey by s.uiStyle.collectAsState("matix")
+    val dualPane by s.dualPane.collectAsState(false)
     val wifi by s.wifiOnly.collectAsState(true)
     val charging by s.chargingOnly.collectAsState(false)
     val backupOn by s.backupEnabled.collectAsState(false)
@@ -188,52 +169,22 @@ fun SettingsScreen(nav: NavController) {
             }
         }
 
-        Section("UI Style") {
+        Section("Appearance") {
             Text(
-                "Choose the whole-app look. The app restarts after you pick a style, and every screen opens in the new UI. Light / Dark / AMOLED and Liquid Glass below work in every style. All features stay the same.",
+                "MATIX Files uses the royal blue brand identity. Choose your light mode below.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            dev.mahmoud.matixfiles.ui.theme.UiStyle.values().forEach { style ->
-                val selected = uiStyleKey == style.key
-                Row(
-                    Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerHigh
-                        )
-                        .clickable(enabled = !selected) {
-                            scope.launch {
-                                s.setUiStyle(style.key)
-                                Toast.makeText(ctx, "Restarting in ${style.label}…", Toast.LENGTH_SHORT).show()
-                                kotlinx.coroutines.delay(350)
-                                ctx.findActivity()?.recreate()
-                            }
-                        }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = selected, onClick = null)
-                    if (uiStyleKey == "marin" || style == dev.mahmoud.matixfiles.ui.theme.UiStyle.MARIN) {
-                        Spacer(Modifier.width(4.dp))
-                        MarinFace(
-                            MarinFaces.forLabel(style.label),
-                            size = 40.dp,
-                            grayscale = !selected
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(style.label, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            style.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (selected) Text("Current", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                }
+        }
+
+        Section("View") {
+            Column {
+                SwitchRow("Dual-pane view", dualPane) { scope.launch { s.setDualPane(it) } }
+                Text(
+                    "Show two folders side by side for easy copy and move. This is a view mode, not a separate style.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -569,11 +520,11 @@ fun SettingsScreen(nav: NavController) {
                 }
             }
             OutlinedButton(
-                { openUrl("https://github.com/mahmoud-nasef-dev") },
+                { openUrl("https://github.com/mahmoud-nasef-dev/MATIX-Files") },
                 Modifier.fillMaxWidth()
             ) {
                 Text(
-                    "https://github.com/mahmoud-nasef-dev",
+                    "https://github.com/mahmoud-nasef-dev/MATIX-Files",
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1
                 )

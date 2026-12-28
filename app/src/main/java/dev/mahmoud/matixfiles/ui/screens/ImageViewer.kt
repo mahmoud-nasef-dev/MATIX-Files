@@ -242,7 +242,7 @@ private fun ImageInfoDialog(f: File, onDismiss: () -> Unit) {
                 Text("Path: ${f.parent}")
                 Text("Size: ${FileOps.formatSize(f.length())}")
                 Text("Resolution: $dims")
-                Text("Modified: ${SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(f.lastModified()))}")
+                Text("Modified: ${FileOps.ltr(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(f.lastModified())))}")
                 Text("Type: ${FileOps.mime(f)}")
             }
         },

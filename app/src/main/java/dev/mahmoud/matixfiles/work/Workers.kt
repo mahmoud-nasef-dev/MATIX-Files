@@ -561,7 +561,7 @@ object DbBackupJob {
                 plain.inputStream().buffered().use { input -> Crypto.encryptStream(input, enc) }
             }
             val uploaded = sl.db.tgDao().count()
-            val caption = "MATIX Files encrypted upload database · ${java.text.SimpleDateFormat("dd MMM yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date())} · $uploaded files"
+            val caption = "MATIX Files encrypted upload database · ${java.text.SimpleDateFormat("dd MMM yyyy HH:mm", java.util.Locale.US).format(java.util.Date())} · $uploaded files"
             val targets = sl.db.targetDao().list()
             // no channel ticked yet: use the single destination from settings, like before
             val chats = if (targets.isEmpty()) listOf("" to "the destination chat") else targets.map { it.chatId to it.title }

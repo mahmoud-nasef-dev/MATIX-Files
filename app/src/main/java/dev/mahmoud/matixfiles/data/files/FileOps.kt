@@ -97,12 +97,18 @@ object FileOps {
     fun mime(f: File): String =
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "*/*"
 
+    /** Forces LTR/western-digit rendering for numeric/date strings in RTL layouts. */
+    fun ltr(s: String): String = if (s.isEmpty()) s else "\u200E$s\u200E"
+
     fun formatSize(b: Long): String {
-        if (b < 1024) return "$b B"
-        val u = arrayOf("KB", "MB", "GB", "TB")
-        var v = b / 1024.0; var i = 0
-        while (v >= 1024 && i < u.lastIndex) { v /= 1024; i++ }
-        return String.format("%.1f %s", v, u[i])
+        val s = if (b < 1024) "$b B" else {
+            val u = arrayOf("KB", "MB", "GB", "TB")
+            var v = b / 1024.0; var i = 0
+            while (v >= 1024 && i < u.lastIndex) { v /= 1024; i++ }
+            String.format(java.util.Locale.US, "%.1f %s", v, u[i])
+        }
+        // LTR mark prevents bidi reordering in RTL layouts (e.g. "B 0" instead of "0 B").
+        return ltr(s)
     }
 
     fun volumes(ctx: Context): List<Volume> {

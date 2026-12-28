@@ -95,7 +95,7 @@ fun FtpScreen(nav: NavController) {
                 Button({
                     val port = portText.toIntOrNull()
                     if (port == null || port !in 1024..65535) { Toast.makeText(ctx, "Port must be between 1024 and 65535", Toast.LENGTH_LONG).show(); return@Button }
-                    val pw = if (random) "%06d".format(SecureRandom().nextInt(1_000_000)) else passText
+                    val pw = if (random) "%06d".format(java.util.Locale.US, SecureRandom().nextInt(1_000_000)) else passText
                     if (pw.isEmpty()) { Toast.makeText(ctx, "Enter a password", Toast.LENGTH_LONG).show(); return@Button }
                     val user = userText.ifBlank { "matix" }
                     scope.launch {

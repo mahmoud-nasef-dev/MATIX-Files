@@ -191,7 +191,7 @@ fun ApkManagerScreen(nav: NavController) {
                                 supportingContent = {
                                     Text(
                                         "v${a.versionName.ifBlank { "?" }} (${a.versionCode}) · ${FileOps.formatSize(a.size)}${if (a.split) " · split" else ""}${if (!a.enabled) " · FROZEN" else ""}\n" +
-                                            "Installed ${dateFmt.format(Date(a.installTime))}\n${a.pkg}",
+                                            "Installed ${FileOps.ltr(dateFmt.format(Date(a.installTime)))}\n${a.pkg}",
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 },
@@ -286,7 +286,7 @@ fun ApkManagerScreen(nav: NavController) {
                                     Text(
                                         (if (a.bundle) "Split bundle (.${a.file.extension.lowercase()}) · " else "") +
                                             (if (a.pkg != null) "v${a.versionName.ifBlank { "?" }} (${a.versionCode}) · " else if (a.bundle) "" else "Unreadable APK · ") +
-                                            "${FileOps.formatSize(a.size)} · ${dateFmt.format(Date(a.modified))}\n" +
+                                            "${FileOps.formatSize(a.size)} · ${FileOps.ltr(dateFmt.format(Date(a.modified)))}\n" +
                                             (a.installedVersion?.let { "Installed: v$it\n" } ?: "") + a.file.parent,
                                         style = MaterialTheme.typography.bodySmall
                                     )

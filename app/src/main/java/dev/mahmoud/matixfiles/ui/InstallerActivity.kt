@@ -59,8 +59,6 @@ import dev.mahmoud.matixfiles.data.files.ApkInspect
 import dev.mahmoud.matixfiles.data.files.ApkManager
 import dev.mahmoud.matixfiles.data.files.ApkTools
 import dev.mahmoud.matixfiles.data.files.FileOps
-import dev.mahmoud.matixfiles.ui.components.MarinFace
-import dev.mahmoud.matixfiles.ui.components.MarinFaces
 import dev.mahmoud.matixfiles.ui.screens.ApkContentsView
 import dev.mahmoud.matixfiles.ui.screens.BundleInstallDialog
 import dev.mahmoud.matixfiles.ui.screens.CloneApkDialog
@@ -69,7 +67,6 @@ import dev.mahmoud.matixfiles.ui.screens.DowngradeApkDialog
 import dev.mahmoud.matixfiles.ui.screens.MergeApkDialog
 import dev.mahmoud.matixfiles.ui.screens.PrivacyAgreeScreen
 import dev.mahmoud.matixfiles.ui.theme.LiquidGlassBackdrop
-import dev.mahmoud.matixfiles.ui.theme.LocalUiStyle
 import dev.mahmoud.matixfiles.ui.theme.UiStyle
 import dev.mahmoud.matixfiles.ui.theme.VaultXTheme
 import kotlinx.coroutines.Dispatchers
@@ -229,26 +226,13 @@ private fun InstallerScreen(uri: Uri, onClose: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (LocalUiStyle.current == UiStyle.MARIN) {
-                MarinFace(
-                    when {
-                        result != null -> MarinFaces.happy
-                        error != null || loadError != null -> MarinFaces.upset
-                        else -> MarinFaces.excited
-                    },
-                    size = 48.dp
-                )
-                Spacer(Modifier.width(12.dp))
-            }
-            Column {
-                Text("MATIX Files Installer", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "powered by Shizuku",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("MATIX Files Installer", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "powered by Shizuku",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Spacer(Modifier.height(24.dp))
 

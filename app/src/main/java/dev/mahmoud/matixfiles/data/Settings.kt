@@ -31,6 +31,7 @@ class Settings(private val ctx: Context) {
         val theme = stringPreferencesKey("theme")
         val liquidGlass = booleanPreferencesKey("liquid_glass")
         val uiStyle = stringPreferencesKey("ui_style")
+        val dualPane = booleanPreferencesKey("dual_pane_mode")
         val privMode = stringPreferencesKey("priv_mode")
         val lock = booleanPreferencesKey("app_lock")
         val cfPath = stringPreferencesKey("cf_path")
@@ -109,8 +110,9 @@ class Settings(private val ctx: Context) {
     val targetsSeeded = f(K.targetsSeeded, false);      suspend fun setTargetsSeeded(v: Boolean) = p(K.targetsSeeded, v)
     val theme = f(K.theme, "system");                   suspend fun setTheme(v: String) = p(K.theme, v)
     val liquidGlass = f(K.liquidGlass, true);           suspend fun setLiquidGlass(v: Boolean) = p(K.liquidGlass, v)
-    /** Whole-app UI style key ("matix", "main", "purple_dark", ...). */
+    /** Whole-app UI style key (MATIX royal). */
     val uiStyle = f(K.uiStyle, "matix");                suspend fun setUiStyle(v: String) = p(K.uiStyle, v)
+    val dualPane = f(K.dualPane, false);                suspend fun setDualPane(v: Boolean) = p(K.dualPane, v)
     /** System file access for Android/data & Android/obb: "off", "root" or "shizuku". */
     val privMode = f(K.privMode, "off");                suspend fun setPrivMode(v: String) = p(K.privMode, v)
     val appLock = f(K.lock, false);                     suspend fun setAppLock(v: Boolean) = p(K.lock, v)

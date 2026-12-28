@@ -62,7 +62,7 @@ private val sections: List<Pair<String, String>> = listOf(
 • Cache cleaner (Tools): with Root or Shizuku on, it shows the total cache of all apps, cleans them in the background and lists how much each app had and how much was freed.
 • Storage analyzer: largest files and folders, duplicates, empty folders, junk. Delete moves to the bin.
 • Secret vault: import files, they are encrypted (AES-256-GCM) in the app's private storage. Open or export them later. Delete the originals yourself.
-• Themes: MATIX Files default, Main (Classic), Modern Purple Dark, Root Files / Cyan Pro, Dual-Pane and Marin, each in light, dark and AMOLED.
+• Appearance: MATIX Files royal blue identity with System, Light, Dark and AMOLED modes. Dual-pane is available as a view option (two folders side by side).
 """,
     "Troubleshooting" to """
 • Screens reset after returning from the background: update to the latest build; the app now restores your tab and folder.
@@ -72,7 +72,7 @@ private val sections: List<Pair<String, String>> = listOf(
 """,
     "About" to """
 Developer: Mahmoud Nasef
-GitHub: https://github.com/mahmoud-nasef-dev
+GitHub: https://github.com/mahmoud-nasef-dev/MATIX-Files
 MATIX Files is a fork of Vault X by D.Paradox, licensed under GPL-3.0.
 """
 )

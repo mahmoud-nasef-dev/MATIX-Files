@@ -39,31 +39,15 @@ import dev.mahmoud.matixfiles.data.files.ApkTools
 import dev.mahmoud.matixfiles.data.files.AppDetails
 import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.data.files.InstalledApp
-import dev.mahmoud.matixfiles.ui.components.MarinFace
-import dev.mahmoud.matixfiles.ui.components.MarinFaces
-import dev.mahmoud.matixfiles.ui.theme.LocalUiStyle
-import dev.mahmoud.matixfiles.ui.theme.UiStyle
+
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Date
 
-/** Dialog title with a Marin face in Marin style (excited → happy / upset). */
+/** Dialog title. */
 @Composable
-internal fun MarinTitle(text: String, state: Int) {   // 0 busy/ask, 1 ok, 2 error
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (LocalUiStyle.current == UiStyle.MARIN) {
-            MarinFace(
-                when (state) {
-                    1 -> MarinFaces.happy
-                    2 -> MarinFaces.upset
-                    else -> MarinFaces.excited
-                },
-                size = 40.dp
-            )
-            Spacer(Modifier.width(10.dp))
-        }
-        Text(text)
-    }
+internal fun AppDialogTitle(text: String, @Suppress("UNUSED_PARAMETER") state: Int = 0) {
+    Text(text)
 }
 
 /**
@@ -86,7 +70,7 @@ internal fun PrivilegedActionDialog(
 
     AlertDialog(
         onDismissRequest = { if (progress == null) onDismiss() },
-        title = { MarinTitle(title, when { result != null -> 1; error != null -> 2; else -> 0 }) },
+        title = { AppDialogTitle(title, when { result != null -> 1; error != null -> 2; else -> 0 }) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 when {
@@ -146,7 +130,7 @@ internal fun BundleInstallDialog(bundle: File, onDismiss: () -> Unit, onDone: ()
 
     AlertDialog(
         onDismissRequest = { if (progress == null) onDismiss() },
-        title = { MarinTitle("Split bundle", when { result != null -> 1; error != null -> 2; else -> 0 }) },
+        title = { AppDialogTitle("Split bundle", when { result != null -> 1; error != null -> 2; else -> 0 }) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 when {
@@ -225,7 +209,7 @@ internal fun AppDetailsDialog(app: InstalledApp, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { MarinTitle(app.label, 0) },
+        title = { AppDialogTitle(app.label, 0) },
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
                 val d = details
@@ -242,8 +226,8 @@ internal fun AppDetailsDialog(app: InstalledApp, onDismiss: () -> Unit) {
                                 (if (d.split) " · split APKs" else "") +
                                 (if (d.system) " · system app" else "") +
                                 (if (!d.enabled) " · FROZEN" else "") + "\n" +
-                                "Installed ${dateFmt.format(Date(d.installTime))}\n" +
-                                "Updated ${dateFmt.format(Date(d.updateTime))}\n" +
+                                "Installed ${FileOps.ltr(dateFmt.format(Date(d.installTime)))}\n" +
+                                "Updated ${FileOps.ltr(dateFmt.format(Date(d.updateTime)))}\n" +
                                 "minSdk ${d.minSdk} · targetSdk ${d.targetSdk}",
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -309,7 +293,7 @@ internal fun CompareApkDialog(first: File, candidates: List<ApkFile>, onDismiss:
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { MarinTitle("Compare APKs", 0) },
+        title = { AppDialogTitle("Compare APKs", 0) },
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
                 val ia = a

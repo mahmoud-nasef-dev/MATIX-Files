@@ -72,9 +72,6 @@ import dev.mahmoud.matixfiles.VaultXApp
 import dev.mahmoud.matixfiles.data.files.FileKind
 import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.ui.components.LocalOpenDrawer
-import dev.mahmoud.matixfiles.ui.components.MarinFace
-import dev.mahmoud.matixfiles.ui.components.MarinFaces
-import dev.mahmoud.matixfiles.ui.components.MarinHeroImage
 import dev.mahmoud.matixfiles.ui.components.VxLogoMark
 import dev.mahmoud.matixfiles.ui.icons.LucideIcons
 import dev.mahmoud.matixfiles.ui.screens.*
@@ -104,7 +101,7 @@ class MainViewModel(private val state: SavedStateHandle) : ViewModel() {
         get() = _draft.value
         set(v) { _draft.value = v; state["draft"] = v?.let { ArrayList(it) } }
     /**
-     * One-shot action for the Files tab, set by the Purple/Cyan drawer (which lives outside FilesScreen):
+     * One-shot action for the Files tab, set by the navigation drawer (which lives outside FilesScreen):
      * "dashboard", "recents", "search", "add", "places" or "path:<absolute path>".
      * FilesScreen consumes it and resets it to null, so the same action can be sent again.
      */
@@ -257,7 +254,6 @@ fun MainScaffold(nav: NavController, main: MainViewModel) {
     val barVisible = picker == null && !main.navScrolledAway && !main.forceHideNav && !keyboardUp
     SideEffect { main.navShown = barVisible }
 
-    val style = LocalUiStyle.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -274,31 +270,17 @@ fun MainScaffold(nav: NavController, main: MainViewModel) {
         scope.launch { drawerState.close(); nav.navigate(route) }
     }
 
-    if (style != UiStyle.MAIN && picker == null) {
+    if (picker == null) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
-                if (style == UiStyle.CYAN_PRO) {
-                    CyanDrawer(
-                        onFiles = { drawerFiles(it) },
-                        onNetwork = { main.tab = 2; scope.launch { drawerState.close() } },
-                        onSettings = { drawerRoute("settings") },
-                        onClose = { scope.launch { drawerState.close() } }
-                    )
-                } else {
-                    PurpleDrawer(
-                        subtitle = when (style) {
-                            UiStyle.MATIX -> "Royal Blue"
-                            UiStyle.DUAL_PANE -> "Dual-Pane"
-                            UiStyle.MARIN -> "Marin"
-                            else -> "Modern Purple Dark"
-                        },
-                        tab = tab,
-                        onFiles = { drawerFiles(it) },
-                        onHistory = { drawerRoute("history") },
-                        onSettings = { drawerRoute("settings") }
-                    )
-                }
+                PurpleDrawer(
+                    subtitle = "Royal Blue",
+                    tab = tab,
+                    onFiles = { drawerFiles(it) },
+                    onHistory = { drawerRoute("history") },
+                    onSettings = { drawerRoute("settings") }
+                )
             }
         ) {
             CompositionLocalProvider(LocalOpenDrawer provides { scope.launch { drawerState.open() } }) {
@@ -367,15 +349,14 @@ private fun PurpleDrawer(subtitle: String, tab: Int, onFiles: (String) -> Unit, 
         }.getOrDefault(0L to 0L)
     }
     val used = if (stat.first > 0) ((stat.first - stat.second).toFloat() / stat.first).coerceIn(0f, 1f) else 0f
-    val matix = LocalUiStyle.current == UiStyle.MATIX
     val dark = LocalVxDark.current
-    val drawerColors = if (matix) NavigationDrawerItemDefaults.colors(
+    val drawerColors = NavigationDrawerItemDefaults.colors(
         selectedContainerColor = MatixColors.SelectedBg,
         selectedIconColor = MatixColors.Primary,
         selectedTextColor = MatixColors.Primary,
         unselectedIconColor = if (dark) MatixColors.MutedDark else MatixColors.MutedLight,
         unselectedTextColor = MaterialTheme.colorScheme.onSurface
-    ) else NavigationDrawerItemDefaults.colors()
+    )
     ModalDrawerSheet(
         drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.width(300.dp)
@@ -384,19 +365,8 @@ private fun PurpleDrawer(subtitle: String, tab: Int, onFiles: (String) -> Unit, 
             Modifier.fillMaxHeight().verticalScrollCompat().padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            if (LocalUiStyle.current == UiStyle.MARIN) {
-                MarinHeroImage(
-                    Modifier.fillMaxWidth().height(150.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                )
-                Spacer(Modifier.height(14.dp))
-            }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (LocalUiStyle.current == UiStyle.MARIN) {
-                    MarinFace(MarinFaces.love, size = 48.dp)
-                } else {
-                    VxLogoMark(size = 44.dp)
-                }
+                VxLogoMark(size = 44.dp)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("MATIX Files", style = MaterialTheme.typography.titleLarge)
@@ -489,122 +459,6 @@ private fun PurpleDrawer(subtitle: String, tab: Int, onFiles: (String) -> Unit, 
 
 
 @Composable
-private fun CyanDrawer(onFiles: (String) -> Unit, onNetwork: () -> Unit, onSettings: () -> Unit, onClose: () -> Unit) {
-    val stat = remember {
-        runCatching {
-            val sf = android.os.StatFs(android.os.Environment.getExternalStorageDirectory().path)
-            sf.totalBytes to sf.availableBytes
-        }.getOrDefault(0L to 0L)
-    }
-    val used = if (stat.first > 0) ((stat.first - stat.second).toFloat() / stat.first).coerceIn(0f, 1f) else 0f
-    ModalDrawerSheet(
-        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.width(310.dp)
-    ) {
-        Column(
-            Modifier.fillMaxHeight().verticalScrollCompat().padding(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        VxLogoMark(size = 44.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text("MATIX Files", style = MaterialTheme.typography.titleLarge)
-                            Text("Cyan Pro  ›", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    LinearProgressIndicator(
-                        progress = { used },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                    )
-                    Text(
-                        "${FileOps.formatSize(stat.second)} free of ${FileOps.formatSize(stat.first)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CyanQuickAction(LucideIcons.Search, "Find files", Modifier.weight(1f)) { onFiles("search") }
-                CyanQuickAction(LucideIcons.Add, "Add", Modifier.weight(1f)) { onFiles("add") }
-                CyanQuickAction(LucideIcons.Home, "Start folder", Modifier.weight(1f)) { onFiles("path:" + android.os.Environment.getExternalStorageDirectory().path) }
-            }
-            Spacer(Modifier.height(18.dp))
-            Text("PLACES", style = VxOverline, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            CyanPlace(LucideIcons.Storage, "Phone storage", "/storage/emulated/0") { onFiles("path:" + android.os.Environment.getExternalStorageDirectory().path) }
-            CyanPlace(LucideIcons.Shield, "Whole device", "From the top folder, /") { onFiles("path:/") }
-            CyanPlace(LucideIcons.Language, "Network", "Share and cloud tools") { onNetwork() }
-            Spacer(Modifier.height(14.dp))
-            Text("SAVED PLACES", style = VxOverline, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            CyanPlace(LucideIcons.Bookmark, "Download", "/storage/emulated/0/Download") { onFiles("path:" + android.os.Environment.getExternalStorageDirectory().path + "/Download") }
-            CyanPlace(LucideIcons.Edit, "Manage saved places", "Favorites") { onFiles("places") }
-            Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                CyanQuickAction(LucideIcons.Settings, "Settings", Modifier.weight(1f), onSettings)
-                CyanQuickAction(LucideIcons.Close, "Close", Modifier.weight(1f), onClose)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CyanQuickAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier.height(76.dp)
-    ) {
-        Column(
-            Modifier.fillMaxSize().padding(8.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun CyanPlace(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
-        }
-    }
-}
-
-@Composable
 private fun Modifier.verticalScrollCompat(): Modifier =
     this.then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()))
 
@@ -614,34 +468,18 @@ private fun VxFloatingBottomBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit
 ) {
-    val style = LocalUiStyle.current
-    val alt = style != UiStyle.MAIN
     val dark = LocalVxDark.current
     // MATIX brand: selected icon is royal blue on a light pill, unselected icons are muted gray.
     val matixSelectedBg = MatixColors.SelectedBg
     val matixSelectedFg = MatixColors.Primary
     val matixUnselected = if (dark) MatixColors.MutedDark else MatixColors.MutedLight
-    val barShape = RoundedCornerShape(when (style) {
-        UiStyle.MATIX -> VxRadius.Hero
-        UiStyle.DUAL_PANE -> 12.dp
-        UiStyle.CYAN_PRO -> 18.dp
-        UiStyle.PURPLE_DARK -> 24.dp
-        UiStyle.MARIN -> 30.dp
-        UiStyle.MAIN -> VxRadius.Hero
-    })
-    val pillShape = RoundedCornerShape(when (style) {
-        UiStyle.MATIX -> 18.dp
-        UiStyle.DUAL_PANE -> 10.dp
-        UiStyle.CYAN_PRO -> 14.dp
-        UiStyle.PURPLE_DARK -> 18.dp
-        UiStyle.MARIN -> 24.dp
-        UiStyle.MAIN -> VxRadius.Tile
-    })
+    val barShape = RoundedCornerShape(36.dp)
+    val pillShape = RoundedCornerShape(24.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(72.dp)
-            .then(if (alt) Modifier else Modifier.shadow(16.dp, barShape, ambientColor = Color(0x301B2A5C), spotColor = Color(0x301B2A5C)))
+
             .liquidGlassSurface(shape = barShape, elevated = true)
             .padding(VxSpace.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -657,16 +495,7 @@ private fun VxFloatingBottomBar(
                     .clip(pillShape)
                     .then(
                         if (selected) Modifier.background(
-                            Brush.linearGradient(
-                                when (style) {
-                                    UiStyle.MATIX -> listOf(matixSelectedBg, matixSelectedBg)
-                                    UiStyle.DUAL_PANE -> listOf(Color(0xFF8FBCFF), Color(0xFF2F6BDB))
-                                    UiStyle.CYAN_PRO -> listOf(Color(0xFF38E1FF), Color(0xFF0FB5D8))
-                                    UiStyle.PURPLE_DARK -> listOf(Color(0xFFD8CCFF), Color(0xFFB79CFF))
-                                    UiStyle.MARIN -> listOf(Color(0xFFFF8FB6), Color(0xFFE91E7A))
-                                    UiStyle.MAIN -> listOf(VxColor.PrimaryGlow, VxColor.Primary)
-                                }
-                            )
+                            Brush.linearGradient(listOf(matixSelectedBg, matixSelectedBg))
                         ) else Modifier
                     )
                     .clickable { onSelect(index) },
@@ -677,29 +506,10 @@ private fun VxFloatingBottomBar(
                     horizontalArrangement = Arrangement.Center,
                     modifier = Modifier.padding(horizontal = VxSpace.sm)
                 ) {
-                    if (style == UiStyle.MARIN) {
-                        MarinFace(
-                            res = when {
-                                !selected -> MarinFaces.sleepy
-                                index == 0 -> MarinFaces.happy
-                                index == 1 -> MarinFaces.love
-                                index == 2 -> MarinFaces.wink
-                                else -> MarinFaces.excited
-                            },
-                            size = if (selected) 34.dp else 30.dp,
-                            grayscale = !selected
-                        )
-                    } else Icon(
+                    Icon(
                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
                         contentDescription = item.label,
-                        tint = if (selected) (when (style) {
-                            UiStyle.MATIX -> matixSelectedFg
-                            UiStyle.DUAL_PANE -> Color.White
-                            UiStyle.CYAN_PRO -> Color(0xFF032630)
-                            UiStyle.PURPLE_DARK -> Color(0xFF2B1B4D)
-                            UiStyle.MARIN -> Color.White
-                            UiStyle.MAIN -> Color.White
-                        }) else if (style == UiStyle.MATIX) matixUnselected else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (selected) matixSelectedFg else matixUnselected,
                         modifier = Modifier.size(22.dp)
                     )
                     if (selected) {
@@ -707,14 +517,7 @@ private fun VxFloatingBottomBar(
                         Text(
                             item.label,
                             style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold),
-                            color = when (style) {
-                                UiStyle.MATIX -> matixSelectedFg
-                                UiStyle.DUAL_PANE -> Color.White
-                                UiStyle.CYAN_PRO -> Color(0xFF032630)
-                                UiStyle.PURPLE_DARK -> Color(0xFF2B1B4D)
-                                UiStyle.MARIN -> Color.White
-                                UiStyle.MAIN -> Color.White
-                            },
+                            color = matixSelectedFg,
                             maxLines = 1
                         )
                     }

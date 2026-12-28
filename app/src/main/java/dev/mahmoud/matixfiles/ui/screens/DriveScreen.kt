@@ -329,7 +329,7 @@ fun DriveScreen(nav: NavController) {
                                 supportingContent = {
                                     Text(
                                         (if (f.isFolder) "" else (if (f.isGoogleDoc) "Google document" else FileOps.formatSize(f.size)) + " • ") +
-                                            if (f.modified > 0) SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(f.modified)) else "",
+                                            if (f.modified > 0) FileOps.ltr(SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(f.modified))) else "",
                                         maxLines = 1
                                     )
                                 },
@@ -396,7 +396,7 @@ fun DriveScreen(nav: NavController) {
     if (emptyAsk) {
         AlertDialog(
             onDismissRequest = { emptyAsk = false }, title = { Text("Empty the trash?") },
-            text = { Text("All ${trashItems.size} item(s) are deleted for good. This cannot be undone.") },
+            text = { Text(dev.mahmoud.matixfiles.data.files.FileOps.ltr("All ${trashItems.size} item(s) are deleted for good. This cannot be undone.")) },
             confirmButton = {
                 TextButton({
                     emptyAsk = false
@@ -507,7 +507,7 @@ private fun TrashList(
 ) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${items.size} item(s) in the trash", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Text(dev.mahmoud.matixfiles.data.files.FileOps.ltr("${items.size} item(s) in the trash"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             Button(onEmpty, enabled = items.isNotEmpty()) { Icon(LucideIcons.DeleteForever, null); Spacer(Modifier.width(6.dp)); Text("Empty trash") }
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -522,7 +522,7 @@ private fun TrashList(
                     supportingContent = {
                         Text(
                             (if (f.isFolder) "Folder" else FileOps.formatSize(f.size)) +
-                                if (f.modified > 0) " • " + SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(f.modified)) else "",
+                                if (f.modified > 0) " • " + FileOps.ltr(SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(f.modified))) else "",
                             maxLines = 1
                         )
                     },
