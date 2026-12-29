@@ -56,7 +56,7 @@ Every style covers every screen — dashboard, files, dual-pane, library, APK ma
 
 Installed apps and APK files on storage, with icons, versions and sizes. Everything below is built in:
 
-- **Install / uninstall / extract** — install APKs, uninstall apps, extract / back up an installed app's APK to `Download/VaultX_APKs` (split apps are backed up as one `.apks` bundle; originals and earlier backups are never overwritten)
+- **Install / uninstall / extract** — install APKs, uninstall apps, extract / back up an installed app's APK to `Download/MATIX_APKs` (split apps are backed up as one `.apks` bundle; originals and earlier backups are never overwritten)
 - **Clone** — clone an APK with a new package name (default `old.clone1`, then `.clone2`) and app name; rewrites the manifest, provider authorities, custom permissions and process names, strips the old signature and re-signs. Split APKs show a clear unsupported error
 - **Sign** — sign any APK with **V1, V2, V3 in any combination** using a persistent MATIX Files keystore kept in app-private storage
 - **Downgrade** — force-downgrade an installed app to an older APK while keeping its data, through **Shizuku** (or Root) with `pm install -d -r`. Shows installed vs APK version and warns first: the signature must match, data written by the newer version can crash the older one, system apps may refuse, split apps are not supported

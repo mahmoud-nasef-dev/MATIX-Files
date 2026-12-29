@@ -159,7 +159,7 @@ private fun MatixSplash(onDone: () -> Unit) {
         else -> 0f
     }
     val iconScale = when {
-        t < 0.42f -> 0.62f + 0.38f * (t / 0.42f).coerceIn(0f, 1f)
+        t < 0.50f -> 0.45f + 0.55f * (t / 0.50f).coerceIn(0f, 1f)
         else -> 1.0f + 0.06f * ((t - 0.42f) / 0.16f).coerceIn(0f, 1f)
     }
     val iconShift = when {
@@ -180,7 +180,7 @@ private fun MatixSplash(onDone: () -> Unit) {
             painter = painterResource(R.drawable.ic_matix_logo),
             contentDescription = null,
             modifier = Modifier
-                .size(84.dp)
+                .size(96.dp)
                 .graphicsLayer {
                     alpha = iconAlpha
                     scaleX = iconScale

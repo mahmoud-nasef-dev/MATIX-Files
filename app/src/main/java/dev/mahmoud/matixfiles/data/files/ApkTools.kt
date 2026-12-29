@@ -161,7 +161,7 @@ object ApkTools {
         }
     }
 
-    /** If [f] is outside shared storage the shell may not read it; copy it to Download/VaultX_APKs first. */
+    /** If [f] is outside shared storage the shell may not read it; copy it to Download/MATIX_APKs first. */
     private fun readableSource(f: File): Pair<File, File?> {
         val shared = f.path.startsWith("/storage/emulated/") || f.path.startsWith("/sdcard/") ||
             f.path.startsWith("/data/local/tmp/")

@@ -40,7 +40,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Downloads files from Telegram back to Download/VaultX_Restore (4 at a time) and joins big files that were
+ * Downloads files from Telegram back to Download/MATIX_Restore (4 at a time) and joins big files that were
  * uploaded in parts. Runs as a foreground service, so progress, speed and time left show in the notification panel
  * and the restore goes on when the app is closed. Files that are already restored (same size) are skipped.
  */
@@ -122,7 +122,7 @@ object RestoreManager {
         val tracker = sl.restores
         val units = buildUnits(items)
         tracker.beginAggregate("Restoring", units.size, items.sumOf { it.fileSize })
-        val root = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VaultX_Restore")
+        val root = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "MATIX_Restore")
         // Encrypted uploads (name.ext.vxenc) are decrypted with the keys of this phone and saved under their normal name.
         val ring = sl.settings.encRing.first()
         val keyFor: (String) -> ByteArray? = { ring.keyFor(it) }
@@ -216,7 +216,7 @@ object RestoreManager {
             }
         }
         val good = ok.get()
-        return "Restored $good of ${units.size}" + (if (fail.get() > 0) " · ${fail.get()} failed ($lastError)" else "") + " — saved in Download/VaultX_Restore"
+        return "Restored $good of ${units.size}" + (if (fail.get() > 0) " · ${fail.get()} failed ($lastError)" else "") + " — saved in Download/MATIX_Restore"
     }
 }
 

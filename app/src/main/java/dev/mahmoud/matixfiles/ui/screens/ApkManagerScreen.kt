@@ -236,7 +236,7 @@ fun ApkManagerScreen(nav: NavController) {
                                                 menu = false; busy = true
                                                 scope.launch {
                                                     runCatching { ApkManager.extract(a, ApkManager.backupDir()) }
-                                                        .onSuccess { say("Saved ${it.name} in Download/VaultX_APKs") }
+                                                        .onSuccess { say("Saved ${it.name} in Download/MATIX_APKs") }
                                                         .onFailure { say("Failed: ${it.message}") }
                                                     busy = false
                                                 }

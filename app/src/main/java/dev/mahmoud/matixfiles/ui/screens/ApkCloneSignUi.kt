@@ -77,7 +77,7 @@ internal fun CloneApkDialog(source: CloneSource, onDismiss: () -> Unit) {
                     result != null -> {
                         Text(FileOps.ltr("Clone ready: ${result!!.name}"))
                         Text(
-                            FileOps.ltr("Saved in Download/VaultX_APKs · ${FileOps.formatSize(result!!.length())}\n" +
+                            FileOps.ltr("Saved in Download/MATIX_APKs · ${FileOps.formatSize(result!!.length())}\n" +
                                 "It installs beside the original with its own data. Apps that check their " +
                                 "signature or Play Integrity may refuse to run as a clone."),
                             style = MaterialTheme.typography.bodySmall,

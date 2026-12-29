@@ -128,7 +128,7 @@ dependencies {
     implementation("com.github.paradox1905006:TDLib-paradox:1.8.72")
 
     // Pure-JVM SSH client used for the localhost.run tunnel fallback (no native binary, uses Android DNS)
-    implementation("com.github.mwiede:jsch:0.2.+")
+    implementation("com.github.mwiede:jsch:0.2.21")
 
     // Shizuku: optional system file access (Android/data) without root
     implementation("dev.rikka.shizuku:api:13.1.5")

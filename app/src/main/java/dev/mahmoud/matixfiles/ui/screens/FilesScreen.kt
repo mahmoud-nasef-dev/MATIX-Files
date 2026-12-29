@@ -308,7 +308,7 @@ fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = vi
                 WindowInsets.navigationBars.getBottom(this).toDp()
             }
             val fabBottom by animateDpAsState(
-                if (main.navShown) 112.dp else maxOf(16.dp, navInset + 16.dp), label = "fab")
+                if (main.navShown) 124.dp else maxOf(16.dp, navInset + 16.dp), label = "fab")
             Column(Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = fabBottom), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (vm.clip.isNotEmpty()) {
                     SmallFloatingActionButton(onClick = { vm.clip = emptyList() }) { Icon(LucideIcons.Close, "Clear clipboard") }
@@ -368,7 +368,7 @@ fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = vi
                 Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp)
             )
         }
-        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 12.dp).padding(bottom = if (selecting) 96.dp else if (main.navShown) 112.dp else 16.dp))
+        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 12.dp).padding(bottom = if (selecting) 96.dp else if (main.navShown) 124.dp else 16.dp))
     }
 
     cloneApkFile?.let { f ->
@@ -515,7 +515,7 @@ private fun Dashboard(vm: FilesViewModel, nav: NavController, main: MainViewMode
     val recents by vm.recents.collectAsState()
     val ctx = LocalContext.current
     val priv by remember { (ctx.applicationContext as dev.mahmoud.matixfiles.VaultXApp).sl.settings.privMode }.collectAsState("off")
-    LazyColumn(contentPadding = PaddingValues(bottom = 132.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 144.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             VxTopAppBar(
                 subtitle = "Your Files. Your Cloud.",
@@ -551,6 +551,7 @@ private fun Dashboard(vm: FilesViewModel, nav: NavController, main: MainViewMode
             }
         }
         item {
+          androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
             LazyRow(contentPadding = PaddingValues(horizontal = VxSpace.screen), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { AssistChip({ nav.navigate("trash") }, { Text("Recycle bin") }, leadingIcon = { Icon(LucideIcons.Delete, null) }) }
                 item { AssistChip({ nav.navigate("analyzer") }, { Text("Storage analyzer") }, leadingIcon = { Icon(LucideIcons.PieChart, null) }) }
@@ -562,6 +563,7 @@ private fun Dashboard(vm: FilesViewModel, nav: NavController, main: MainViewMode
                     item { AssistChip({ vm.go(File(root, "Android/obb")) }, { Text("Android/obb") }, leadingIcon = { Icon(LucideIcons.AdminPanelSettings, null) }) }
                 }
             }
+          }
         }
         item { Box(Modifier.padding(horizontal = VxSpace.screen)) { QuickAccess(vm, nav) } }
         val favFiles = favs.map { File(it.path) }.filter { it.exists() }

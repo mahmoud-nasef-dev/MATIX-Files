@@ -127,14 +127,13 @@ fun NewLinkScreen(nav: NavController, main: MainViewModel) {
                 )
                 Text(if (tunnel) "Open public link without a password" else "Open link without a password", style = MaterialTheme.typography.bodyMedium)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(listOf(10, 30, 60, 120, 240)) { m ->
-                        FilterChip(minutes == m && custom.isBlank(), { minutes = m; custom = "" }, { Text(FileOps.ltr(if (m < 60) "${m}m" else "${m / 60}h")) })
-                    }
+            Text("Link expires after", style = MaterialTheme.typography.labelLarge)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(10, 30, 60, 120, 240).forEach { m ->
+                    FilterChip(minutes == m && custom.isBlank(), { minutes = m; custom = "" }, { Text(FileOps.ltr(if (m < 60) "${m}m" else "${m / 60}h")) })
                 }
-                OutlinedTextField(custom, { custom = it.filter(Char::isDigit) }, placeholder = { Text("min") }, singleLine = true, modifier = Modifier.width(84.dp))
             }
+            OutlinedTextField(custom, { custom = it.filter(Char::isDigit) }, label = { Text("Custom minutes") }, singleLine = true, modifier = Modifier.width(160.dp))
         }
         HorizontalDivider(Modifier.padding(top = 8.dp))
         Text(

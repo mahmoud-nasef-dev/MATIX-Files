@@ -52,7 +52,7 @@ internal fun MergeApkDialog(bundle: File, onDismiss: () -> Unit) {
                         val r = result!!
                         Text(FileOps.ltr("Merged APK ready: ${r.file.name}"))
                         Text(
-                            FileOps.ltr("Saved in Download/VaultX_APKs · ${FileOps.formatSize(r.file.length())} · " +
+                            FileOps.ltr("Saved in Download/MATIX_APKs · ${FileOps.formatSize(r.file.length())} · " +
                                 "${FileOps.count(r.mergedModules, "APK", "APKs")} merged" +
                                 (if (r.skipped.isNotEmpty()) "\nSkipped: ${r.skipped.joinToString()}" else "") +
                                 (if (r.obbIgnored > 0) "\nNote: ${FileOps.count(r.obbIgnored, ".obb file")} inside the bundle were not included; " +

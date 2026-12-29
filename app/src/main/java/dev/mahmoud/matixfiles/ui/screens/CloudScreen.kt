@@ -134,7 +134,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
     }
     LaunchedEffect(tab, mode, chatId) { if (tab == 0 && mode == "tdlib") syncChannel() }
 
-    // Folder/name come from the Telegram caption (editable), so never let them climb out of VaultX_Restore.
+    // Folder/name come from the Telegram caption (editable), so never let them climb out of MATIX_Restore.
     fun safePath(part: String) = part.split('/', '\\').filter { it.isNotBlank() && it != "." && it != ".." }.joinToString("/")
 
     fun dest(u: TgUpload): File {
@@ -142,7 +142,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
         val name = safePath(u.fileName).replace("/", "_").ifBlank { "file" }
         return File(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-            "VaultX_Restore/" + (if (folder.isEmpty()) "" else "$folder/") + name
+            "MATIX_Restore/" + (if (folder.isEmpty()) "" else "$folder/") + name
         )
     }
 

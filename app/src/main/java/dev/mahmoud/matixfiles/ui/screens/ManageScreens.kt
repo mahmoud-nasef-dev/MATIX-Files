@@ -239,7 +239,7 @@ fun VaultScreen(nav: NavController) {
                             }) { Icon(LucideIcons.OpenInNew, "Open") }
                             IconButton({
                                 scope.launch {
-                                    val out = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VaultX_Export")
+                                    val out = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "MATIX_Export")
                                     runCatching { decryptTo(i, out) }.onSuccess { Toast.makeText(ctx, FileOps.ltr("Exported to ${it.path}"), Toast.LENGTH_LONG).show() }
                                         .onFailure { Toast.makeText(ctx, FileOps.ltr(it.message ?: "Failed"), Toast.LENGTH_LONG).show() }
                                 }
@@ -1188,11 +1188,71 @@ fun AnalyzerScreen(nav: NavController) {
                     )
                 }
             }
+            item(key = "wa-cleaner") {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("WhatsApp cleaner", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("Local-only suggestions. Nothing is uploaded or sent.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (waProtected.isNotEmpty()) {
+                            Text("Protected backups", style = MaterialTheme.typography.titleSmall)
+                            waProtected.take(4).forEach { f ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(LucideIcons.Lock, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(6.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(FileOps.ltr(f.name), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(FileOps.ltr(FileOps.formatSize(f.length())), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Text("Protected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                            if (waProtected.size > 4) Text(FileOps.ltr("+${waProtected.size - 4} more protected"), style = MaterialTheme.typography.bodySmall)
+                            Text("Protected: current and newest dated backups can't be deleted.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            HorizontalDivider()
+                        }
+                        val oldCount = waBackups.size
+                        val oldSize = waBackups.sumOf { it.length() }
+                        Text("Old chat backups (msgstore-YYYY-MM-DD*.db.crypt*)", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            if (oldCount == 0) "No old backups to clean. Current backup and newest dated backup are kept."
+                            else FileOps.ltr("${FileOps.count(oldCount, "old backup")} can be removed, keeping the current msgstore.db.crypt* and the newest dated backup."),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (oldCount > 0) {
+                            Text(FileOps.ltr("Total: ${FileOps.formatSize(oldSize)}"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            waBackups.take(3).forEach { f ->
+                                Text(FileOps.ltr("• ${f.name} (${FileOps.formatSize(f.length())})"), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (oldCount > 3) Text(FileOps.ltr("• +${oldCount - 3} more"), style = MaterialTheme.typography.bodySmall)
+                            Button(
+                                { confirmWa = waBackups.toList() },
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                            ) { Text("Delete old backups") }
+                        }
+                        HorizontalDivider()
+                        Text("Forgotten/duplicate WhatsApp media (review before delete)", style = MaterialTheme.typography.titleSmall)
+                        if (waMedia.isEmpty()) {
+                            Text("No obvious forgotten duplicate/large WhatsApp media found.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            Text(FileOps.ltr("${FileOps.count(waMedia.size, "item")} found for review (${FileOps.formatSize(waMedia.sumOf { it.size })}). Nothing is deleted automatically."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            waMedia.take(5).forEach { f ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(FileOps.ltr(f.file.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(FileOps.ltr(FileOps.formatSize(f.size)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    IconButton({ confirmLarge = listOf(f) }) { Icon(LucideIcons.Delete, "Move to recycle bin") }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             item(key = "apps-card") {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Apps", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(FileOps.ltr("Apps (${apps.size})"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 FileOps.ltr(FileOps.formatSize(apps.sumOf { it.size })),
@@ -1373,66 +1433,7 @@ fun AnalyzerScreen(nav: NavController) {
                     )
                 }
             }
-            item(key = "wa-cleaner") {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("WhatsApp cleaner", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("Local-only suggestions. Nothing is uploaded or sent.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (waProtected.isNotEmpty()) {
-                            Text("Protected backups", style = MaterialTheme.typography.titleSmall)
-                            waProtected.take(4).forEach { f ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(LucideIcons.Lock, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
-                                    Spacer(Modifier.width(6.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(FileOps.ltr(f.name), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(FileOps.ltr(FileOps.formatSize(f.length())), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    Text("Protected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                }
-                            }
-                            if (waProtected.size > 4) Text(FileOps.ltr("+${waProtected.size - 4} more protected"), style = MaterialTheme.typography.bodySmall)
-                            Text("Protected: current and newest dated backups can't be deleted.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            HorizontalDivider()
-                        }
-                        val oldCount = waBackups.size
-                        val oldSize = waBackups.sumOf { it.length() }
-                        Text("Old chat backups (msgstore-YYYY-MM-DD*.db.crypt*)", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            if (oldCount == 0) "No old backups to clean. Current backup and newest dated backup are kept."
-                            else FileOps.ltr("${FileOps.count(oldCount, "old backup")} can be removed, keeping the current msgstore.db.crypt* and the newest dated backup."),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (oldCount > 0) {
-                            Text(FileOps.ltr("Total: ${FileOps.formatSize(oldSize)}"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                            waBackups.take(3).forEach { f ->
-                                Text(FileOps.ltr("• ${f.name} (${FileOps.formatSize(f.length())})"), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            if (oldCount > 3) Text(FileOps.ltr("• +${oldCount - 3} more"), style = MaterialTheme.typography.bodySmall)
-                            Button(
-                                { confirmWa = waBackups.toList() },
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                            ) { Text("Delete old backups") }
-                        }
-                        HorizontalDivider()
-                        Text("Forgotten/duplicate WhatsApp media (review before delete)", style = MaterialTheme.typography.titleSmall)
-                        if (waMedia.isEmpty()) {
-                            Text("No obvious forgotten duplicate/large WhatsApp media found.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else {
-                            Text(FileOps.ltr("${FileOps.count(waMedia.size, "item")} found for review (${FileOps.formatSize(waMedia.sumOf { it.size })}). Nothing is deleted automatically."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            waMedia.take(5).forEach { f ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(FileOps.ltr(f.file.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(FileOps.ltr(FileOps.formatSize(f.size)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    IconButton({ confirmLarge = listOf(f) }) { Icon(LucideIcons.Delete, "Move to recycle bin") }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+
             if (isRemovable) {
                 item(key = "sd-format") {
                     Card(Modifier.fillMaxWidth()) {

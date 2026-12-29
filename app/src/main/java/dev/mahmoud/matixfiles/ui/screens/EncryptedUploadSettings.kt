@@ -30,9 +30,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Writes the password-locked keystore of [e] to Download/VaultX_Keystore and returns the file. */
+/** Writes the password-locked keystore of [e] to Download/MATIX_Keystore and returns the file. */
 private fun saveKeystoreCopy(e: EncKeyring.Entry): File {
-    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VaultX_Keystore").apply { mkdirs() }
+    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "MATIX_Keystore").apply { mkdirs() }
     return File(dir, "vaultx-${e.kid}${KeystoreFile.EXT}").also { it.writeText(e.wrapped) }
 }
 

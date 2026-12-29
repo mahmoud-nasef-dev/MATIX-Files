@@ -48,11 +48,6 @@ fun ToolsScreen(nav: NavController, onOpenSettings: () -> Unit) {
                 Text("STORAGE & UTILITIES", style = VxOverline, color = heroFg.copy(alpha = 0.78f))
                 Spacer(Modifier.height(4.dp))
                 Text("Keep it clean", style = MaterialTheme.typography.headlineMedium, color = heroFg)
-                Text(
-                    "Storage, vault and more",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = heroFg.copy(alpha = 0.78f)
-                )
                 Spacer(Modifier.height(VxSpace.lg))
                 VxHeroSolidButton(
                     text = "Analyze",
@@ -75,7 +70,7 @@ fun ToolsScreen(nav: NavController, onOpenSettings: () -> Unit) {
                 ToolTile(LucideIcons.CleaningServices, MatixColors.Navy, "Cache cleaner", "App cache", Modifier.weight(1f)) { nav.navigate("cache") }
                 ToolTile(Icons.Rounded.Android, MatixColors.Primary, "APK manager", "Apps & APKs", Modifier.weight(1f)) { nav.navigate("apks") }
             }
-            VxRedWarning("Warning: cache cleaning can sign apps out. APK actions use Shizuku / Root and may break apps.")
+            VxRedWarning("Cache cleaning can sign apps out.")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(VxSpace.md)) {
                 ToolTile(LucideIcons.PictureAsPdf, MatixColors.Primary, "PDF tools", "Merge & split", Modifier.weight(1f)) { nav.navigate("pdftools") }
                 ToolTile(LucideIcons.Compress, MatixColors.Navy, "Media compressor", "Compress media", Modifier.weight(1f)) { nav.navigate("compress") }
@@ -104,7 +99,7 @@ fun ToolsScreen(nav: NavController, onOpenSettings: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.height(VxSpace.sm))
-                VxRedWarning("Warning: formatting erases everything on the SD card / USB drive.")
+                VxRedWarning("Formatting erases everything on the card.")
                 Spacer(Modifier.height(VxSpace.md))
                 OutlinedButton({
                     if (!dev.mahmoud.matixfiles.data.files.PrivilegedAccess.openSystemStorageSettings(ctx)) {
@@ -147,7 +142,7 @@ fun ToolsScreen(nav: NavController, onOpenSettings: () -> Unit) {
                 VxListRow(LucideIcons.Tune, "All settings", "App preferences", tint = MatixColors.Primary, onClick = onOpenSettings)
             }
 
-            Spacer(Modifier.height(200.dp))
+            Spacer(Modifier.height(132.dp))
         }
     }
 }

@@ -63,6 +63,14 @@ class VaultXApp : Application(), ImageLoaderFactory {
         CrashLog.install(this)
         sl = ServiceLocator(this)
         // Channels + folders now live in the upload database: copy the old settings once.
+        // One-time folder rename: Download/VaultX_* -> Download/MATIX_* (only when target absent).
+        sl.scope.launch(Dispatchers.IO) { runCatching {
+            val dl = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+            listOf("APKs","Restore","Drive","Keystore","Edited","Export").forEach { n ->
+                val from = java.io.File(dl, "VaultX_" + n); val to = java.io.File(dl, "MATIX_" + n)
+                if (from.exists() && !to.exists()) from.renameTo(to)
+            }
+        } }
         sl.scope.launch(Dispatchers.IO) { runCatching { dev.mahmoud.matixfiles.data.db.BackupTargets.ensureSeeded(sl) }; runCatching { dev.mahmoud.matixfiles.work.CloudRefreshScheduler.apply(this@VaultXApp, sl.settings) } }
         val tdFlag = java.io.File(filesDir, "td_starting.flag")
         val tdWiped = java.io.File(filesDir, "td_wiped.flag")

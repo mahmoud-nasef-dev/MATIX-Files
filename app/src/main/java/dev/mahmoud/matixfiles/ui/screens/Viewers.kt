@@ -1499,7 +1499,7 @@ fun EditorScreen(path: String, nav: NavController) {
  * Editor opened from another app ("Open with" chooser). Reads only the URI the
  * user picked via ContentResolver and saves back to that same URI when the
  * sender granted write access; otherwise a copy is saved to
- * Download/VaultX_Edited (or the app folder) and the message says so plainly.
+ * Download/MATIX_Edited (or the app folder) and the message says so plainly.
  */
 @Composable
 fun EditorUriScreen(uri: Uri, onExit: () -> Unit) {
@@ -1600,10 +1600,10 @@ private fun editorFallbackCopy(ctx: Context, displayName: String, text: String):
     val safeName = displayName.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "untitled.txt" }
     val dirs = listOfNotNull(
         runCatching {
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VaultX_Edited")
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "MATIX_Edited")
         }.getOrNull(),
-        ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.let { File(it, "VaultX_Edited") },
-        File(ctx.filesDir, "VaultX_Edited")
+        ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.let { File(it, "MATIX_Edited") },
+        File(ctx.filesDir, "MATIX_Edited")
     )
     var lastError: Exception? = null
     for (dir in dirs) {

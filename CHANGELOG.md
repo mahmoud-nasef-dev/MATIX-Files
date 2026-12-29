@@ -49,7 +49,7 @@ Newest first. The features themselves are described in [README.md](README.md).
 - **Split install fixed on ROMs without `pm install-multiple`** (e.g. some Realme ROMs answered "Unknown command: install-multiple"). Split install now uses an install session — `pm install-create` → `pm install-write` per staged split → `pm install-commit`, with `pm install-abandon` cleanup on failure. Applies in APK Manager and in VaultX Installer; Merge remains the fallback.
 
 ## v0.4.1
-- **View APK contents**: browse inside an APK (folder tree, file search, sizes), preview text and images, extract selected files to `Download/VaultX_APKs/extracted/`, and read `AndroidManifest.xml` decoded into readable XML. Available from APK Manager, Files/Library and VaultX Installer. Read-only, no new library (dex/smali viewing not included).
+- **View APK contents**: browse inside an APK (folder tree, file search, sizes), preview text and images, extract selected files to `Download/MATIX_APKs/extracted/`, and read `AndroidManifest.xml` decoded into readable XML. Available from APK Manager, Files/Library and VaultX Installer. Read-only, no new library (dex/smali viewing not included).
 
 ## v0.4.0
 - **Split install**: install `.apks` / `.apkm` / `.xapk` bundles directly through Shizuku (or Root), original signature kept, other-CPU splits skipped, Merge offered as fallback.
@@ -60,7 +60,7 @@ Newest first. The features themselves are described in [README.md](README.md).
 - Single APKs can also be installed through Shizuku from APK Manager.
 
 ## v0.3.2
-- **Split-APK Merge**: merge a `.apks` / `.apkm` / `.xapk` bundle into one standalone APK (ARSCLib merge engine), signed V1+V2+V3 with the VaultX key, saved to `Download/VaultX_APKs/<name>_merged.apk`; other-CPU splits are skipped and reported.
+- **Split-APK Merge**: merge a `.apks` / `.apkm` / `.xapk` bundle into one standalone APK (ARSCLib merge engine), signed V1+V2+V3 with the VaultX key, saved to `Download/MATIX_APKs/<name>_merged.apk`; other-CPU splits are skipped and reported.
 - APK Manager now lists `.apks` / `.apkm` / `.xapk` bundles with app name, version and icon; tapping a bundle (or its menu) offers Merge, and Files/Library show the same option.
 
 ## v0.3.1
@@ -91,7 +91,7 @@ Newest first. The features themselves are described in [README.md](README.md).
 
 ## v0.1.23 changes
 - **File picker for other apps:** when another app asks for a file (the system "choose a file" screen, `ACTION_GET_CONTENT` / `ACTION_OPEN_DOCUMENT`), Vault X can answer with its own screens instead of the plain system list. In the system picker open the side menu and choose **Vault X** under "Open from" (apps that use `OPEN_DOCUMENT` show a chooser first). Home, folders, search, Images / Videos / Audio / APK / Documents and your shortcuts all work; tap a file to return it, or (when the other app allows several files) tick files and press **Select**. Only the file types the other app asks for are listed. Back cancels. The file goes back as a read-only `content://` link; nothing is copied.
-- **APK manager** (Tools): list installed apps and APK files with icon, version, size and date; install, uninstall, extract / back up the APK of an installed app to `Download/VaultX_APKs` (split APKs go into one `.apks` bundle), share an APK, open app info. Files are always written as new files, never over an existing one. Adds the `REQUEST_DELETE_PACKAGES` permission (needed for the uninstall screen).
+- **APK manager** (Tools): list installed apps and APK files with icon, version, size and date; install, uninstall, extract / back up the APK of an installed app to `Download/MATIX_APKs` (split APKs go into one `.apks` bundle), share an APK, open app info. Files are always written as new files, never over an existing one. Adds the `REQUEST_DELETE_PACKAGES` permission (needed for the uninstall screen).
 - **Media compressor** (Tools): photos and videos are compressed into new `name_compressed` files next to the originals. Photos: quality, longest side, JPEG / WebP (EXIF location is not copied). Videos: resolution (short side) and bit rate, MP4 with H.264 + AAC through Media3 Transformer; never enlarged. Runs in WorkManager with a progress notification and a Cancel button, continues when you leave the screen, shows before / after sizes. New libraries: `media3-transformer`, `media3-effect`, `exifinterface`.
 - **PDF tools** (Tools): images to PDF (A4 or picture-size pages, drag order with arrows), merge several PDFs in a chosen order, split a PDF by page ranges (one file per range or all in one). Results are new files, written to a hidden `.part` file first so a cancelled run leaves nothing broken. Merge and split use PdfBox-Android (new library, Apache 2.0) and keep text and links; password-protected PDFs are reported, not opened.
 - The read-only system DocumentsProvider (Settings → File picker for other apps, v0.1.12) is unchanged.
@@ -125,7 +125,7 @@ Newest first. The features themselves are described in [README.md](README.md).
 
 ## v0.1.14 changes
 - Cloud screen: the lists (Files, Queue, Backup, DB) now have room under the floating bottom bar, so the last row is no longer cut off. The Backup tab is one scrollable list.
-- Encrypted upload (Settings → Encrypted upload). Turning it on asks for a password and creates a random 256-bit key, locked with that password in a keystore file (`vaultx-<keyid>.vxkey`, saved to Download/VaultX_Keystore; it can also be shared). From then on every uploaded file, including backups and every part of a big file, is encrypted on the phone (AES-256-GCM, 1 MiB chunks, `VxCrypt`) and uploaded as `name.ext.vxenc`. If the switch is on but no key exists, uploads fail instead of going out unencrypted.
+- Encrypted upload (Settings → Encrypted upload). Turning it on asks for a password and creates a random 256-bit key, locked with that password in a keystore file (`vaultx-<keyid>.vxkey`, saved to Download/MATIX_Keystore; it can also be shared). From then on every uploaded file, including backups and every part of a big file, is encrypted on the phone (AES-256-GCM, 1 MiB chunks, `VxCrypt`) and uploaded as `name.ext.vxenc`. If the switch is on but no key exists, uploads fail instead of going out unencrypted.
 - New phone: import the database, then Settings → Encrypted upload → Import keystore (pick the .vxkey file, enter the password). Restore (and Open with…) then decrypts `.vxenc` files automatically and saves them under their normal names. Several keystores can be imported; each file records which key it needs.
 - The database backup is not encrypted (it must be importable before the keystore). File names stay visible in the channel; file content does not.
 

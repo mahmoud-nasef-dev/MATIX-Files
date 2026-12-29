@@ -108,7 +108,7 @@ fun ApkContentsView(apk: File, onClose: () -> Unit) {
             }
             busy = false; selected = emptySet()
             snack.showSnackbar(r.fold(
-                { FileOps.ltr("Extracted ${FileOps.count(it, "file")} to Download/VaultX_APKs/extracted") },
+                { FileOps.ltr("Extracted ${FileOps.count(it, "file")} to Download/MATIX_APKs/extracted") },
                 { FileOps.ltr("Extract failed: ${it.message}") }
             ))
         }

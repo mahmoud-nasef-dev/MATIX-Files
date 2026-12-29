@@ -49,7 +49,7 @@ object ApkManager {
     const val APK_MIME = "application/vnd.android.package-archive"
 
     /** Where "Extract APK" puts its files. */
-    fun backupDir(): File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VaultX_APKs")
+    fun backupDir(): File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "MATIX_APKs")
 
     private fun versionCodeOf(p: PackageInfo): Long =
         if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else @Suppress("DEPRECATION") p.versionCode.toLong()

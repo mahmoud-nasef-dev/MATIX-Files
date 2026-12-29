@@ -42,7 +42,7 @@ private val sections: List<Pair<String, String>> = listOf(
    – TDLib: uses your own account, files up to 2 GB. Get an API ID and API hash once from my.telegram.org → API development tools, type them in, tap "Save & start login", then enter your phone number, the code and (if set) your 2-step password.
 2. Choose the destination with "Choose / create" (Settings or the Cloud tab). The list shows channels and groups you own or administer; search them, or create a new channel/group right there (TDLib). With Bot API, add the bot as admin to a channel/group, post a message there, then tap Refresh.
 3. In Files, select items → cloud-upload icon. Folders keep their structure. Watch progress in Cloud → Queue (pause, resume, retry, priority).
-4. Cloud → Files lists everything uploaded; download one file or "Restore all" into Download/VaultX_Restore.
+4. Cloud → Files lists everything uploaded; download one file or "Restore all" into Download/MATIX_Restore.
 • Files uploaded in one mode can only be downloaded in the same mode.
 """,
     "Auto backup" to """

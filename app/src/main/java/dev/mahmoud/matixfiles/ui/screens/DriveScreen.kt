@@ -174,11 +174,11 @@ fun DriveScreen(nav: NavController) {
     fun downloadFile(f: DriveFile) {
         scope.launch {
             busy = "Downloading ${f.name}…"; progress = 0f
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VaultX_Drive")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "MATIX_Drive")
             runCatching {
                 dir.mkdirs()
                 drive.download(f, FileOps.unique(dir, drive.localName(f))) { done, total -> progress = if (total > 0) done.toFloat() / total else null }
-            }.onSuccess { toast("Saved in Download/VaultX_Drive") }.onFailure { toast("Download failed: ${it.message}") }
+            }.onSuccess { toast("Saved in Download/MATIX_Drive") }.onFailure { toast("Download failed: ${it.message}") }
             busy = null; progress = null
         }
     }
@@ -186,9 +186,9 @@ fun DriveScreen(nav: NavController) {
     fun downloadFolder(f: DriveFile) {
         scope.launch {
             progress = null
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VaultX_Drive/${f.name.replace('/', '_')}")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "MATIX_Drive/${f.name.replace('/', '_')}")
             runCatching { downloadTree(drive, f, dir) { name -> busy = FileOps.ltr("Downloading $name…") } }
-                .onSuccess { toast(FileOps.ltr("Saved ${FileOps.count(it, "file")} in Download/VaultX_Drive/${f.name}")) }
+                .onSuccess { toast(FileOps.ltr("Saved ${FileOps.count(it, "file")} in Download/MATIX_Drive/${f.name}")) }
                 .onFailure { toast("Download failed: ${it.message}") }
             busy = null
         }

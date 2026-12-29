@@ -525,9 +525,9 @@ fun SettingsScreen(nav: NavController) {
                 Modifier.fillMaxWidth()
             ) {
                 Text(
-                    FileOps.ltr("https://github.com/mahmoud-nasef-dev/MATIX-Files"),
+                    FileOps.ltr("GitHub: mahmoud-nasef-dev/MATIX-Files"),
                     style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1
+                    maxLines = 2, textAlign = TextAlign.Center
                 )
             }
         }

@@ -157,7 +157,7 @@ object ApkDowngrade {
             // /data/local/tmp/". So ALWAYS stage into /data/local/tmp via the
             // privileged shell first, then install from there.
             // If the APK lives in another app's private folder the shell cannot read
-            // it either, so first copy it to Download/VaultX_APKs ourselves.
+            // it either, so first copy it to Download/MATIX_APKs ourselves.
             val shared = info.apk.path.startsWith("/storage/emulated/") || info.apk.path.startsWith("/sdcard/")
             var staged: File? = null
             val sourceFile = if (shared) info.apk else {
