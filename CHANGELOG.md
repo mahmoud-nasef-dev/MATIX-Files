@@ -1,4 +1,6 @@
 ## MATIX Files 1.0.0
+- Published 29 December 2026 as a GitHub **pre-release** for testing (debug-signed candidate): https://github.com/mahmoud-nasef-dev/MATIX-Files/releases/tag/v1.0.0
+- One royal-blue identity; appearance modes are System / Light / Dark / AMOLED only. Dual-Pane is a layout mode, not a theme. User-visible folders renamed from `VaultX_*` to `MATIX_*` with one-time migration.
 - Secure sharing defaults (P0 audit): new share links default to Local only; public links require a password, and leaving it empty now generates a strong password shown with the link. Opening a link without a password still works, but only after an explicit warning that anyone with the link can open and download the shared files.
 - Recycle bin safety (P0 audit): Empty and Delete forever now require confirmation showing the item count/total size or the item name/size. Automatic cleanup is off by default and opt-in in Settings, shows a notification before deleting (and skips auto-clean if notifications are unavailable), and cancellation/failure mid-delete no longer leaves a recycle-bin row for a partially deleted item.
 - Removed the unused package usage-stats permission from the manifest.
@@ -30,7 +32,7 @@
 
 Newest first. The features themselves are described in [README.md](README.md).
 
-> Versions after v0.2.0 are in development / personal builds until published. The latest public release is v0.2.0.
+> Historical Vault X entries below. MATIX Files releases are listed at the top of this file and on the GitHub Releases page.
 
 ## v0.5.0 (testing)
 - Own compiled TDLib (paradox1905006/TDLib-paradox 1.8.72) replaces the previous TDLib artifact.

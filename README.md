@@ -6,16 +6,15 @@ MATIX Files is a fork of Vault X by D.Paradox, licensed under GPL-3.0.
 
 Developed by Mahmoud Nasef — https://github.com/mahmoud-nasef-dev
 
-**Same app but multiple identity.**
 **Your Files. Your Cloud. Your Control.**
 
-MATIX Files is an all-in-one Android file manager: six complete UI identities, a full APK manager (clone, sign, downgrade, merge, split install), Telegram cloud backup, self-hosted share links, media tools and viewers — in one app. Kotlin, Jetpack Compose, Material 3.
+MATIX Files is an all-in-one Android file manager with one royal-blue identity, a full APK manager (clone, sign, downgrade, merge, split install), Telegram cloud backup, self-hosted share links, media tools and viewers — in one app. Kotlin, Jetpack Compose, Material 3.
 
 Package `dev.mahmoud.matixfiles` · minSdk 26 (Android 8.0) · compile/targetSdk 34 · current source version **1.0.0 (versionCode 43)**
 
 MATIX Files is fully open source and fully free forever. No premium tier, no ads, no account needed — everything it can do, it does for everyone.
 
-> **Release status:** v1.0.0 (versionCode 43) is the current source version.
+> **Release status:** v1.0.0 is published as a **pre-release** (29 December 2026) for testing: https://github.com/mahmoud-nasef-dev/MATIX-Files/releases/tag/v1.0.0 — direct download: https://github.com/mahmoud-nasef-dev/MATIX-Files/releases/download/v1.0.0/MATIX-Files-1.0.0.apk . This candidate is debug-signed; the final signed release will use the developer's own release key.
 
 Version history lives in [CHANGELOG.md](CHANGELOG.md).
 
@@ -28,18 +27,9 @@ Version history lives in [CHANGELOG.md](CHANGELOG.md).
   <img src="docs/screenshots/3-tools.png" width="30%" alt="Tools">
 </p>
 
-## Six UI styles, one app
+## One identity, four appearance modes
 
-Most file managers give you dark mode and light mode. MATIX Files gives you six complete identities — switch in Settings (the app restarts into the new style):
-
-1. **MATIX Files** (default) — royal blue, deep navy and cyan brand identity with Lucide icons
-2. **Main (Classic)** — the original clean MATIX Files look
-3. **Purple Dark** — deep purple-black, bubbly cards, lavender accents
-4. **Cyan Pro / Root Files** — dark navy pro-tool feel with cyan accents
-5. **Dual-Pane** — two independent file panes side by side, built for copying between folders
-6. **Marin** — soft pink anime theme; Marin faces on buttons, cards and toggles (toggle OFF = upset face, ON = happy face)
-
-Every style covers every screen — dashboard, files, dual-pane, library, APK manager, settings, editor, viewers, dialogs and menus — and every style works with **Light / Dark / AMOLED** modes plus optional **Liquid Glass**. The hero cards are designed differently per style, not just recoloured, and the in-app logo follows the theme.
+MATIX Files has a single royal-blue / deep-navy identity with Lucide icons. Appearance is chosen in Settings: **System / Light / Dark / AMOLED**. Dual-Pane is a layout mode for copying between folders, not a theme.
 
 ## Files
 
@@ -48,7 +38,7 @@ Every style covers every screen — dashboard, files, dual-pane, library, APK ma
 - Favorites, recents, storage rings, quick access, categories, custom shortcuts
 - **Dual-Pane**: two independent panes (default internal storage + Download), path headers, counts, active-pane highlight, independent scrolling, `..` parent row, long-press selection with Copy/Move to the other pane; back goes up a pane before it ever exits
 - **System file access** (optional Root or Shizuku, Settings): list, open, copy, rename and delete inside `Android/data` and `Android/obb`; root `/` and `/system` browsing in Dual-Pane
-- **Recycle bin**: delete → bin, restore, delete forever, auto-clean after 7/15/30 days
+- **Recycle bin**: delete → bin, restore, delete forever; optional auto-clean after 7/15/30 days (off by default)
 - **Storage analyzer**: largest files and folders, big files, duplicates, junk and empty folders
 - **File picker for other apps**: other apps' "choose a file" can open MATIX Files's own screens (multi-select, file-type filtering), and MATIX Files can appear as a read-only provider in the system picker
 
@@ -99,7 +89,7 @@ Files uploaded in one Telegram mode can only be downloaded in the same mode (fil
 
 - **App lock** — biometric / device PIN lock for the whole app
 - **Database backup** — export / import the app database, reset it, or back it up to Telegram (uploaded and pinned) and restore from the pinned backup
-- **Updates** — Settings → App updates: GitHub repository link, automatic check, newer releases list
+- **Updates** — Settings → App updates: GitHub repository link and manual check; automatic check is off by default and asked once on first launch
 - **Crash report** — after a crash, the next launch shows the stack trace with a Copy button; secrets (tokens, passwords, keys) are redacted from logs
 - Haptic feedback, exit confirmation, share/tunnel console with live server logs, built-in Help & guides and Privacy policy
 
@@ -112,7 +102,6 @@ MATIX Files asks only for what its features need, and the powerful ones are opti
 | All files access (`MANAGE_EXTERNAL_STORAGE`) | It is a file manager — browsing and managing files everywhere |
 | Install / delete packages | Installing APKs and uninstalling apps from APK Manager |
 | Query all packages | Listing installed apps in APK Manager and detecting Shizuku forks |
-| Usage access | Per-app cache sizes in the cache cleaner |
 | Notifications, foreground service, wake lock, battery-optimization exemption | Uploads, backups, compression, share/FTP/stream servers and music keep running in the background |
 | Internet, network/Wi-Fi state | Telegram, Drive, share links, tunnels, update check |
 | Biometric | App lock |
@@ -135,7 +124,7 @@ Things that still need you:
 
 ## Signed release build
 
-Put your keystore at the project root as `mykeystore` (or set `VAULTX_KEYSTORE` to its path), then:
+Put your keystore at the project root as `mykeystore` (or set the legacy-named `VAULTX_KEYSTORE` environment variable to its path), then:
 
 ```
 export KEYSTORE_PASSWORD=<your keystore password>
