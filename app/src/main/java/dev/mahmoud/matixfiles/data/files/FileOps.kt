@@ -100,6 +100,13 @@ object FileOps {
     /** Forces LTR/western-digit rendering for numeric/date strings in RTL layouts. */
     fun ltr(s: String): String = if (s.isEmpty()) s else "\u200E$s\u200E"
 
+    /** "1 item" / "2 items" — never shows programmer-style "item(s)". */
+    fun count(n: Int, one: String, many: String = one + "s"): String =
+        "$n ${if (n == 1) one else many}"
+
+    fun count(n: Long, one: String, many: String = one + "s"): String =
+        "$n ${if (n == 1L) one else many}"
+
     fun formatSize(b: Long): String {
         val s = if (b < 1024) "$b B" else {
             val u = arrayOf("KB", "MB", "GB", "TB")
@@ -259,6 +266,7 @@ object FileOps {
      * Cancelling stops between items; what is already deleted stays deleted.
      */
     fun deleteTree(f: File, progress: Progress? = null, label: String = f.name) {
+        require(!WhatsAppBackupProtection.isProtected(f)) { "Protected WhatsApp backup" }
         if (PrivilegedAccess.shouldUse(f)) {
             progress?.report(0, 0, label)
             PrivilegedAccess.delete(f)

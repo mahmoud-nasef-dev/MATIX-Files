@@ -47,7 +47,7 @@ import java.util.Date
 /** Dialog title. */
 @Composable
 internal fun AppDialogTitle(text: String, @Suppress("UNUSED_PARAMETER") state: Int = 0) {
-    Text(text)
+    Text(FileOps.ltr(text))
 }
 
 /**
@@ -74,16 +74,16 @@ internal fun PrivilegedActionDialog(
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 when {
-                    result != null -> Text(result!!)
+                    result != null -> Text(FileOps.ltr(result!!))
                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator()
-                        Text(progress!!, Modifier.padding(start = 16.dp))
+                        Text(FileOps.ltr(progress!!), Modifier.padding(start = 16.dp))
                     }
                     else -> {
-                        Text(body, style = MaterialTheme.typography.bodySmall,
+                        Text(FileOps.ltr(body), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         error?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error,
+                            Text(FileOps.ltr(it), color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(top = 10.dp))
                         }
@@ -104,7 +104,7 @@ internal fun PrivilegedActionDialog(
                             .onFailure { error = it.message ?: "Failed" }
                         progress = null
                     }
-                }) { Text(confirmLabel) }
+                }) { Text(FileOps.ltr(confirmLabel)) }
             }
         },
         dismissButton = {
@@ -134,14 +134,14 @@ internal fun BundleInstallDialog(bundle: File, onDismiss: () -> Unit, onDone: ()
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 when {
-                    result != null -> Text(result!!)
+                    result != null -> Text(FileOps.ltr(result!!))
                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator()
-                        Text(progress!!, Modifier.padding(start = 16.dp))
+                        Text(FileOps.ltr(progress!!), Modifier.padding(start = 16.dp))
                     }
                     else -> {
                         Text(
-                            "${bundle.name} · ${FileOps.formatSize(bundle.length())}",
+                            FileOps.ltr("${bundle.name} · ${FileOps.formatSize(bundle.length())}"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -155,7 +155,7 @@ internal fun BundleInstallDialog(bundle: File, onDismiss: () -> Unit, onDone: ()
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         error?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error,
+                            Text(FileOps.ltr(it), color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(top = 10.dp))
                             Text(
@@ -218,32 +218,32 @@ internal fun AppDetailsDialog(app: InstalledApp, onDismiss: () -> Unit) {
                         CircularProgressIndicator()
                         Text("Reading app info…", Modifier.padding(start = 16.dp))
                     }
-                    d == null -> Text("Could not read details for ${app.pkg}.")
+                    d == null -> Text(FileOps.ltr("Could not read details for ${app.pkg}."))
                     else -> {
                         Text(
-                            "${d.pkg}\n" +
+                            FileOps.ltr("${d.pkg}\n" +
                                 "Version v${d.versionName.ifBlank { "?" }} (${d.versionCode}) · ${FileOps.formatSize(d.size)}" +
                                 (if (d.split) " · split APKs" else "") +
                                 (if (d.system) " · system app" else "") +
                                 (if (!d.enabled) " · FROZEN" else "") + "\n" +
-                                "Installed ${FileOps.ltr(dateFmt.format(Date(d.installTime)))}\n" +
-                                "Updated ${FileOps.ltr(dateFmt.format(Date(d.updateTime)))}\n" +
-                                "minSdk ${d.minSdk} · targetSdk ${d.targetSdk}",
+                                "Installed ${dateFmt.format(Date(d.installTime))}\n" +
+                                "Updated ${dateFmt.format(Date(d.updateTime))}\n" +
+                                "minSdk ${d.minSdk} · targetSdk ${d.targetSdk}"),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Spacer(Modifier.height(10.dp))
                         Text("Signature SHA-256", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            d.signatureSha256 ?: "unknown",
+                            FileOps.ltr(d.signatureSha256 ?: "unknown"),
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace
                         )
                         Spacer(Modifier.height(10.dp))
-                        Text("Permissions (${d.permissions.size})", style = MaterialTheme.typography.titleSmall)
+                        Text(FileOps.ltr("Permissions (${d.permissions.size})"), style = MaterialTheme.typography.titleSmall)
                         if (d.permissions.isEmpty()) Text("None", style = MaterialTheme.typography.bodySmall)
                         d.permissions.forEach { (name, granted) ->
                             Text(
-                                "${if (granted) "✓" else "✗"} ${name.substringAfterLast('.')}",
+                                FileOps.ltr("${if (granted) "✓" else "✗"} ${name.substringAfterLast('.')}"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (granted) MaterialTheme.colorScheme.onSurface
                                         else MaterialTheme.colorScheme.outline
@@ -251,8 +251,8 @@ internal fun AppDetailsDialog(app: InstalledApp, onDismiss: () -> Unit) {
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "Activities ${d.activities.size} · Services ${d.services.size} · " +
-                                "Receivers ${d.receivers.size} · Providers ${d.providers.size}",
+                            FileOps.ltr("Activities ${d.activities.size} · Services ${d.services.size} · " +
+                                "Receivers ${d.receivers.size} · Providers ${d.providers.size}"),
                             style = MaterialTheme.typography.titleSmall
                         )
                         listOf(
@@ -263,9 +263,9 @@ internal fun AppDetailsDialog(app: InstalledApp, onDismiss: () -> Unit) {
                         ).forEach { (title, names) ->
                             if (names.isNotEmpty()) {
                                 Spacer(Modifier.height(6.dp))
-                                Text(title, style = MaterialTheme.typography.labelLarge)
+                                Text(FileOps.ltr(title), style = MaterialTheme.typography.labelLarge)
                                 names.forEach {
-                                    Text(it, style = MaterialTheme.typography.bodySmall,
+                                    Text(FileOps.ltr(it), style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
@@ -305,7 +305,7 @@ internal fun CompareApkDialog(first: File, candidates: List<ApkFile>, onDismiss:
                     }
                     second == null -> {
                         Text(
-                            "First: ${ia.label} v${ia.versionName.ifBlank { "?" }} (${ia.versionCode})\n${first.name}",
+                            FileOps.ltr("First: ${ia.label} v${ia.versionName.ifBlank { "?" }} (${ia.versionCode})\n${first.name}"),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Spacer(Modifier.height(8.dp))
@@ -319,11 +319,11 @@ internal fun CompareApkDialog(first: File, candidates: List<ApkFile>, onDismiss:
                             items(others, key = { it.file.path }, contentType = { "row" }) { c ->
                                 ListItem(
                                     headlineContent = {
-                                        Text("${c.label} v${c.versionName.ifBlank { "?" }} (${c.versionCode})",
+                                        Text(FileOps.ltr("${c.label} v${c.versionName.ifBlank { "?" }} (${c.versionCode})"),
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     },
                                     supportingContent = {
-                                        Text("${FileOps.formatSize(c.size)} · ${c.file.name}",
+                                        Text(FileOps.ltr("${FileOps.formatSize(c.size)} · ${c.file.name}"),
                                             style = MaterialTheme.typography.bodySmall,
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     },
@@ -340,12 +340,12 @@ internal fun CompareApkDialog(first: File, candidates: List<ApkFile>, onDismiss:
                         fun line(label: String, x: String, y: String) =
                             "$label\n  A: $x\n  B: $y" + if (x == y) "  (same)" else ""
                         Text(
-                            "A: ${ia.file.name}\nB: ${ib.file.name}\n\n" +
+                            FileOps.ltr("A: ${ia.file.name}\nB: ${ib.file.name}\n\n" +
                                 line("App", ia.label, ib.label) + "\n" +
                                 line("Package", ia.pkg ?: "?", ib.pkg ?: "?") + "\n" +
                                 line("Version", "v${ia.versionName.ifBlank { "?" }} (${ia.versionCode})",
                                     "v${ib.versionName.ifBlank { "?" }} (${ib.versionCode})") + "\n" +
-                                line("Size", FileOps.formatSize(ia.size), FileOps.formatSize(ib.size)) + "\n" +
+                                line("Size", FileOps.formatSize(ia.size).replace("\u200E", ""), FileOps.formatSize(ib.size).replace("\u200E", "")) + "\n" +
                                 line("minSdk / targetSdk", "${ia.minSdk} / ${ia.targetSdk}",
                                     "${ib.minSdk} / ${ib.targetSdk}") + "\n" +
                                 line("Signature SHA-256",
@@ -353,25 +353,25 @@ internal fun CompareApkDialog(first: File, candidates: List<ApkFile>, onDismiss:
                                     ib.signatureSha256?.take(23)?.plus("…") ?: "?") +
                                 if (ia.signatureSha256 != null && ia.signatureSha256 == ib.signatureSha256)
                                     "\n  Signatures match — B can update A." else
-                                    "\n  Signatures differ — B cannot update A.",
+                                    "\n  Signatures differ — B cannot update A."),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Spacer(Modifier.height(10.dp))
                         val onlyA = (ia.permissions - ib.permissions).sorted()
                         val onlyB = (ib.permissions - ia.permissions).sorted()
                         Text(
-                            "Permissions: A has ${ia.permissions.size}, B has ${ib.permissions.size}",
+                            FileOps.ltr("Permissions: A has ${ia.permissions.size}, B has ${ib.permissions.size}"),
                             style = MaterialTheme.typography.titleSmall
                         )
                         if (onlyA.isEmpty() && onlyB.isEmpty())
                             Text("Same permission set.", style = MaterialTheme.typography.bodySmall)
                         onlyB.forEach {
-                            Text("+ in B: ${it.substringAfterLast('.')}",
+                            Text(FileOps.ltr("+ in B: ${it.substringAfterLast('.')}"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error)
                         }
                         onlyA.forEach {
-                            Text("− only in A: ${it.substringAfterLast('.')}",
+                            Text(FileOps.ltr("− only in A: ${it.substringAfterLast('.')}"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

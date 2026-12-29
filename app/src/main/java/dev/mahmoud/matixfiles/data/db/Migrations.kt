@@ -36,3 +36,10 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL("CREATE TABLE IF NOT EXISTS backup_folders (chatId TEXT NOT NULL, path TEXT NOT NULL, PRIMARY KEY(chatId, path))")
     }
 }
+
+/** v5 -> v6: a single manual upload can skip encryption without changing the global encrypted-upload setting. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE upload_queue ADD COLUMN skipEncryption INTEGER NOT NULL DEFAULT 0")
+    }
+}

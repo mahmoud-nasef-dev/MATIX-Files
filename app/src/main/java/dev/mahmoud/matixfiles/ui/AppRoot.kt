@@ -124,7 +124,7 @@ fun externalOpen(ctx: Context, f: File) {
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(ctx, "No app can open this file", Toast.LENGTH_SHORT).show()
     } catch (e: Exception) {
-        Toast.makeText(ctx, e.message ?: "Cannot open", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, FileOps.ltr(e.message ?: "Cannot open"), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -138,7 +138,7 @@ fun openWithChooser(ctx: Context, f: File) {
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(ctx, "No app can open this file", Toast.LENGTH_SHORT).show()
     } catch (e: Exception) {
-        Toast.makeText(ctx, e.message ?: "Cannot open", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, FileOps.ltr(e.message ?: "Cannot open"), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -370,7 +370,7 @@ private fun PurpleDrawer(subtitle: String, tab: Int, onFiles: (String) -> Unit, 
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("MATIX Files", style = MaterialTheme.typography.titleLarge)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    Text(FileOps.ltr(subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -442,7 +442,7 @@ private fun PurpleDrawer(subtitle: String, tab: Int, onFiles: (String) -> Unit, 
             Spacer(Modifier.height(6.dp))
             Text("Internal storage", style = MaterialTheme.typography.bodyLarge)
             Text(
-                "${FileOps.formatSize(stat.first - stat.second)} / ${FileOps.formatSize(stat.first)}",
+                FileOps.ltr("${FileOps.formatSize(stat.first - stat.second)} / ${FileOps.formatSize(stat.first)}"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -515,7 +515,7 @@ private fun VxFloatingBottomBar(
                     if (selected) {
                         Spacer(Modifier.width(VxSpace.sm))
                         Text(
-                            item.label,
+                            FileOps.ltr(item.label),
                             style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold),
                             color = matixSelectedFg,
                             maxLines = 1

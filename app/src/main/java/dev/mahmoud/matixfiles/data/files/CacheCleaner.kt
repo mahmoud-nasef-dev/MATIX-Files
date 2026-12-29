@@ -87,7 +87,7 @@ object CacheCleaner {
                     step++
                 }
                 for (c in chunks) {
-                    _state.value = CacheState.Cleaning(step, steps, "Cleaning ${minOf((step - (steps - chunks.size)) * 25, pkgs.size)} of ${pkgs.size} apps…")
+                    _state.value = CacheState.Cleaning(step, steps, "Cleaning ${minOf((step - (steps - chunks.size)) * 25, pkgs.size)} of ${FileOps.count(pkgs.size, "app")}…")
                     runCatching { PrivilegedAccess.exec(script(c, internal = PrivilegedAccess.mode == PrivilegedAccess.ROOT)) }
                     step++
                 }

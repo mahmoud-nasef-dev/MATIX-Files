@@ -15,6 +15,7 @@ import dev.mahmoud.matixfiles.data.db.Favorite
 import dev.mahmoud.matixfiles.data.db.Recent
 import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.data.files.SortMode
+import dev.mahmoud.matixfiles.data.files.WhatsAppBackupProtection
 import dev.mahmoud.matixfiles.work.FileOpProgress
 import dev.mahmoud.matixfiles.work.Uploads
 import kotlinx.coroutines.Dispatchers
@@ -62,7 +63,7 @@ class FilesViewModel(app: Application, private val saved: SavedStateHandle) : An
         dualHome = dir
         getApplication<Application>().getSharedPreferences("vaultx_files", android.content.Context.MODE_PRIVATE)
             .edit().putString("dual_home", dir.path).apply()
-        message = "Home set to ${dir.path}"
+        message = FileOps.ltr("Home set to ${dir.path}")
     }
 
     fun dualDir(pane: Int): File? = if (pane == 0) dualLeft else dualRight
@@ -152,8 +153,12 @@ class FilesViewModel(app: Application, private val saved: SavedStateHandle) : An
         val dir = dualDir(dualActive)
         if (dir != null && current == dir) {
             val hidden = showHidden; val mode = sort
-            viewModelScope.launch { selected = withContext(Dispatchers.IO) { FileOps.list(dir, hidden, mode) }.map { it.path }.toSet() }
-        } else selected = items.map { it.path }.toSet()
+            viewModelScope.launch {
+                selected = withContext(Dispatchers.IO) {
+                    FileOps.list(dir, hidden, mode).filterNot { WhatsAppBackupProtection.isProtected(it) }
+                }.map { it.path }.toSet()
+            }
+        } else selected = items.filterNot { WhatsAppBackupProtection.isProtected(it) }.map { it.path }.toSet()
         dev.mahmoud.matixfiles.ui.Feedback.select(getApplication())
     }
     fun selectedFiles(): List<File> { val m = items.associateBy { it.path }; return selected.map { m[it] ?: File(it) } }
@@ -169,17 +174,18 @@ class FilesViewModel(app: Application, private val saved: SavedStateHandle) : An
         viewModelScope.launch {
             busy = true
             // block runs on IO: it must not read/write Compose snapshot state. UI updates go in onSuccess (main).
-            try { withContext(Dispatchers.IO) { block() }; onSuccess() } catch (e: Exception) { message = e.message ?: "Failed" }
+            try { withContext(Dispatchers.IO) { block() }; onSuccess() } catch (e: Exception) { message = FileOps.ltr(e.message ?: "Failed") }
             finally { busy = false; selected = emptySet(); reload(); refreshVolumes(); dualRefresh++ }
         }
     }
 
     /** [permanent] = skip the recycle bin. Progress + Cancel live in the notification. */
     fun delete(permanent: Boolean = false) {
-        val fs = selectedFiles()
+        val fs = selectedFiles().filterNot { WhatsAppBackupProtection.isProtected(it) }
+        if (fs.isEmpty()) return
         run {
             FileOpProgress.run(getApplication(), if (permanent) "Deleting" else "Moving to recycle bin",
-                if (permanent) "Deleted ${fs.size} item(s)" else "Moved ${fs.size} item(s) to recycle bin") { reporter ->
+                FileOps.ltr(if (permanent) "Deleted ${FileOps.count(fs.size, "item")}" else "Moved ${FileOps.count(fs.size, "item")} to recycle bin")) { reporter ->
                 val weights = fs.map { FileOps.size(it).coerceAtLeast(1L) }
                 val total = weights.sum()
                 var base = 0L
@@ -198,7 +204,7 @@ class FilesViewModel(app: Application, private val saved: SavedStateHandle) : An
         }
     }
 
-    fun copyOrCut(isCut: Boolean) { clip = selectedFiles(); cut = isCut; selected = emptySet(); message = "${clip.size} item(s) ${if (isCut) "cut" else "copied"}" }
+    fun copyOrCut(isCut: Boolean) { clip = selectedFiles(); cut = isCut; selected = emptySet(); message = FileOps.ltr("${FileOps.count(clip.size, "item")} ${if (isCut) "cut" else "copied"}") }
 
     /**
      * Pastes the clipboard into [targets] (default: the open folder). With several folders selected, the items go into
@@ -210,10 +216,10 @@ class FilesViewModel(app: Application, private val saved: SavedStateHandle) : An
         val files = clip; val isCut = cut
         run(onSuccess = {
             clip = emptyList()
-            message = "Pasted ${files.size} item(s) into ${targets.size} folder(s)"
+            message = FileOps.ltr("Pasted ${FileOps.count(files.size, "item")} into ${FileOps.count(targets.size, "folder")}")
         }) {
             FileOpProgress.run(getApplication(), if (isCut) "Moving" else "Copying",
-                if (isCut) "Moved ${files.size} item(s)" else "Copied ${files.size} item(s)") { reporter ->
+                FileOps.ltr(if (isCut) "Moved ${FileOps.count(files.size, "item")}" else "Copied ${FileOps.count(files.size, "item")}")) { reporter ->
                 val weights = files.map { FileOps.size(it).coerceAtLeast(1L) }
                 val total = weights.sum() * targets.size
                 var base = 0L
@@ -259,7 +265,7 @@ class FilesViewModel(app: Application, private val saved: SavedStateHandle) : An
         val d = current ?: return
         val files = selectedFiles()
         run {
-            FileOpProgress.run(getApplication(), "Compressing", "Compressed to $name.$format") { reporter ->
+            FileOpProgress.run(getApplication(), "Compressing", FileOps.ltr("Compressed to $name.$format")) { reporter ->
                 FileOps.compress(files, FileOps.unique(d, "$name.$format"), format, reporter)
             }
         }
@@ -269,7 +275,7 @@ class FilesViewModel(app: Application, private val saved: SavedStateHandle) : An
         val d = f.parentFile ?: return
         val base = f.name.removeSuffix(".tar.gz").removeSuffix(".tgz").substringBeforeLast('.')
         run {
-            FileOpProgress.run(getApplication(), "Extracting", "Extracted ${f.name}") { reporter ->
+            FileOpProgress.run(getApplication(), "Extracting", FileOps.ltr("Extracted ${f.name}")) { reporter ->
                 FileOps.extract(f, FileOps.unique(d, base), reporter)
             }
         }
@@ -278,11 +284,11 @@ class FilesViewModel(app: Application, private val saved: SavedStateHandle) : An
     fun extractTo(f: File, dest: File) {
         val base = f.name.removeSuffix(".tar.gz").removeSuffix(".tgz").substringBeforeLast('.')
         run {
-            FileOpProgress.run(getApplication(), "Extracting", "Extracted ${f.name}") { reporter ->
+            FileOpProgress.run(getApplication(), "Extracting", FileOps.ltr("Extracted ${f.name}")) { reporter ->
                 FileOps.extract(f, FileOps.unique(dest, base), reporter)
             }
         }
-        message = "Extracting to ${dest.path}"
+        message = FileOps.ltr("Extracting to ${dest.path}")
     }
 
     fun toggleFavorite(f: File) {
@@ -298,7 +304,7 @@ class FilesViewModel(app: Application, private val saved: SavedStateHandle) : An
     fun markOpened(f: File) = viewModelScope.launch(Dispatchers.IO) { sl.db.favDao().addRecent(Recent(f.path, System.currentTimeMillis())) }
 
     /** @param chats channel keys to send to; null = every channel that is ticked in the Cloud tab. */
-    fun upload(files: List<File>, chats: List<String>? = null) {
+    fun upload(files: List<File>, chats: List<String>? = null, skipEncryption: Boolean = false) {
         viewModelScope.launch {
             // Files inside Android/data are copied to the cache first, because Telegram upload reads them with normal file access.
             val ready = withContext(Dispatchers.IO) {
@@ -311,8 +317,13 @@ class FilesViewModel(app: Application, private val saved: SavedStateHandle) : An
                     }
                 }
             }
-            Uploads.enqueue(getApplication(), sl, ready, chats)
-            message = "Queued ${files.size} item(s) for Telegram"; selected = emptySet()
+            val res = Uploads.enqueue(getApplication(), sl, ready, chats, skipEncryption)
+            message = when {
+                res.queued > 0 && res.skippedEmpty > 0 -> FileOps.ltr("Queued for Telegram; skipped ${FileOps.count(res.skippedEmpty, "empty file")}")
+                res.queued > 0 -> FileOps.ltr("Queued ${FileOps.count(files.size, "item")} for Telegram")
+                else -> FileOps.ltr("Empty file (0 bytes) was not uploaded")
+            }
+            selected = emptySet()
         }
     }
 

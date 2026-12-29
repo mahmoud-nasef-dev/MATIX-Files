@@ -92,11 +92,11 @@ fun NewLinkScreen(nav: NavController, main: MainViewModel) {
                 FilterChip(mode == "local", { picked = "local" }, label = { Text("Local only") })
             }
             Text(
-                when (mode) {
+                FileOps.ltr(when (mode) {
                     "domain" -> "Public link on your own domain (https://random.${domainText.ifBlank { "yourdomain.com" }}). Anyone with the link can open it."
                     "quick" -> "Public link on a free trycloudflare.com address that changes every time. Anyone with the link can open it."
                     else -> "Only devices on your Wi-Fi"
-                },
+                }),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -107,12 +107,12 @@ fun NewLinkScreen(nav: NavController, main: MainViewModel) {
                     isError = !tunnel && !openNoPassword && user.isNotBlank() && pw.isBlank())
             }
             Text(
-                when {
+                FileOps.ltr(when {
                     openNoPassword && tunnel -> "Open public link: anyone with the link can open and download the files without a password."
                     openNoPassword -> "Open local link: anyone on your Wi-Fi with the link can open and download the files without a password."
                     tunnel -> "Public links require a password. Leave the password empty and a strong password will be generated and shown with the link."
                     else -> "Only devices on your Wi-Fi can open it. Add a password, or explicitly allow an open link below."
-                },
+                }),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline
             )
             Row(
@@ -130,7 +130,7 @@ fun NewLinkScreen(nav: NavController, main: MainViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(listOf(10, 30, 60, 120, 240)) { m ->
-                        FilterChip(minutes == m && custom.isBlank(), { minutes = m; custom = "" }, { Text(if (m < 60) "${m}m" else "${m / 60}h") })
+                        FilterChip(minutes == m && custom.isBlank(), { minutes = m; custom = "" }, { Text(FileOps.ltr(if (m < 60) "${m}m" else "${m / 60}h")) })
                     }
                 }
                 OutlinedTextField(custom, { custom = it.filter(Char::isDigit) }, placeholder = { Text("min") }, singleLine = true, modifier = Modifier.width(84.dp))
@@ -138,13 +138,13 @@ fun NewLinkScreen(nav: NavController, main: MainViewModel) {
         }
         HorizontalDivider(Modifier.padding(top = 8.dp))
         Text(
-            if (cur == null) "Choose what to share" else cur!!.path,
+            FileOps.ltr(if (cur == null) "Choose what to share" else cur!!.path),
             style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(16.dp, 10.dp)
         )
 
         if (selected.isNotEmpty()) Text(
-            "Selected: " + selected.map { File(it).name }.take(3).joinToString(", ") + if (selected.size > 3) " +${selected.size - 3} more" else "",
+            FileOps.ltr("Selected: " + selected.map { File(it).name }.take(3).joinToString(", ") + if (selected.size > 3) " +${selected.size - 3} more" else ""),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 2,
             modifier = Modifier.padding(16.dp, 0.dp, 16.dp, 6.dp)
         )
@@ -153,16 +153,16 @@ fun NewLinkScreen(nav: NavController, main: MainViewModel) {
                 items(volumes) { v ->
                     ListItem(
                         modifier = Modifier.clickable { cur = v.root },
-                        headlineContent = { Text(v.name) },
-                        supportingContent = { Text("${FileOps.formatSize(v.free)} free") },
+                        headlineContent = { Text(FileOps.ltr(v.name)) },
+                        supportingContent = { Text(FileOps.ltr("${FileOps.formatSize(v.free)} free")) },
                         leadingContent = { Icon(LucideIcons.Storage, null) })
                 }
             } else {
                 items(entries, key = { it.path }, contentType = { "row" }) { f ->
                     ListItem(
                         modifier = Modifier.clickable { if (f.isDirectory) cur = f else toggle(f) },
-                        headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text(if (f.isDirectory) "Folder" else FileOps.formatSize(f.length())) },
+                        headlineContent = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(FileOps.ltr(if (f.isDirectory) "Folder" else FileOps.formatSize(f.length()))) },
                         leadingContent = { FileThumb(f, 40) },
                         trailingContent = { Checkbox(f.path in selected, { toggle(f) }) },
                         colors = ListItemDefaults.colors(containerColor = if (f.path in selected) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent))
@@ -173,7 +173,7 @@ fun NewLinkScreen(nav: NavController, main: MainViewModel) {
         Surface(tonalElevation = 3.dp) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("${selected.size} selected", style = MaterialTheme.typography.titleSmall)
+                    Text(FileOps.ltr("${selected.size} selected"), style = MaterialTheme.typography.titleSmall)
                     if (selected.isNotEmpty()) TextButton({ selected = emptySet(); main.shareDraft = null }, contentPadding = PaddingValues(0.dp)) { Text("Clear selection") }
                 }
                 Button(enabled = selected.isNotEmpty() && (openNoPassword || pw.isNotBlank() || tunnel), onClick = {
@@ -186,7 +186,7 @@ fun NewLinkScreen(nav: NavController, main: MainViewModel) {
                     main.shareDraft = null; main.tab = 2
                     sl.scope.launch {
                         sl.share.create(list, uname, pass, m, linkMode, useOpen).onFailure { e ->
-                            withContext(Dispatchers.Main) { Toast.makeText(ctx, e.message ?: "Failed", Toast.LENGTH_LONG).show() }
+                            withContext(Dispatchers.Main) { Toast.makeText(ctx, FileOps.ltr(e.message ?: "Failed"), Toast.LENGTH_LONG).show() }
                         }
                     }
                     nav.popBackStack()

@@ -85,14 +85,14 @@ fun PdfToolsScreen(nav: NavController) {
                 Column(Modifier.padding(16.dp, 12.dp)) {
                     LinearProgressIndicator(progress = { if (t > 0) d.toFloat() / t else 0f }, modifier = Modifier.fillMaxWidth())
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("$d of $t", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        Text(FileOps.ltr("$d of $t"), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                         TextButton({ job?.cancel() }) { Text("Cancel") }
                     }
                 }
             }
             message?.let {
                 Row(Modifier.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(it, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (it.startsWith("Failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                    Text(FileOps.ltr(it), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (it.startsWith("Failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                     resultFile?.let { f -> TextButton({ openFile(ctx, nav, f) }) { Text("Open") } }
                 }
             }
@@ -102,9 +102,9 @@ fun PdfToolsScreen(nav: NavController) {
                 LazyColumn(Modifier.weight(1f, fill = true), contentPadding = PaddingValues(bottom = 8.dp)) {
                     itemsIndexed(list, key = { _, f -> f.path }) { i, f ->
                         ListItem(
-                            leadingContent = { Text("${i + 1}", style = MaterialTheme.typography.titleSmall) },
-                            headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text(FileOps.formatSize(f.length())) },
+                            leadingContent = { Text(FileOps.ltr("${i + 1}"), style = MaterialTheme.typography.titleSmall) },
+                            headlineContent = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(FileOps.ltr(FileOps.formatSize(f.length()))) },
                             trailingContent = {
                                 Row {
                                     if (reorder) {
@@ -122,7 +122,7 @@ fun PdfToolsScreen(nav: NavController) {
             when (tab) {
                 0 -> Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (images.isEmpty()) "No pictures chosen" else "${images.size} picture${if (images.size == 1) "" else "s"}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        Text(if (images.isEmpty()) "No pictures chosen" else FileOps.ltr(FileOps.count(images.size, "picture")), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         Button({ picker = "images" }, enabled = !busy) { Icon(LucideIcons.Add, null); Spacer(Modifier.width(4.dp)); Text("Add") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
@@ -140,7 +140,7 @@ fun PdfToolsScreen(nav: NavController) {
                 }
                 1 -> Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (pdfs.isEmpty()) "No PDFs chosen" else "${pdfs.size} PDFs · ${FileOps.formatSize(pdfs.sumOf { it.length() })}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        Text(if (pdfs.isEmpty()) "No PDFs chosen" else FileOps.ltr("${FileOps.count(pdfs.size, "PDF")} · ${FileOps.formatSize(pdfs.sumOf { it.length() })}"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         Button({ picker = "pdfs" }, enabled = !busy) { Icon(LucideIcons.Add, null); Spacer(Modifier.width(4.dp)); Text("Add") }
                     }
                     Text("Merged in the order shown. Use the arrows to change it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 6.dp))
@@ -156,8 +156,8 @@ fun PdfToolsScreen(nav: NavController) {
                 else -> Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(splitSrc?.name ?: "No PDF chosen", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            splitSrc?.let { Text("$splitPages pages · ${FileOps.formatSize(it.length())}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
+                            Text(FileOps.ltr(splitSrc?.name ?: "No PDF chosen"), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            splitSrc?.let { Text(FileOps.ltr("${FileOps.count(splitPages, "page")} · ${FileOps.formatSize(it.length())}"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
                         }
                         Button({ picker = "split" }, enabled = !busy) { Text(if (splitSrc == null) "Choose" else "Change") }
                     }
@@ -174,7 +174,7 @@ fun PdfToolsScreen(nav: NavController) {
                         {
                             val src = splitSrc!!
                             PdfTools.parseRanges(rangeText, splitPages)
-                                .onSuccess { r -> run { PdfTools.split(ctx, src, r, separate, src.parentFile!!, ::onProg).let { l -> l.firstOrNull().also { if (l.size > 1) message = "Saved ${l.size} files in ${src.parent}" } } } }
+                                .onSuccess { r -> run { PdfTools.split(ctx, src, r, separate, src.parentFile!!, ::onProg).let { l -> l.firstOrNull().also { if (l.size > 1) message = FileOps.ltr("Saved ${FileOps.count(l.size, "file")} in ${src.parent}") } } } }
                                 .onFailure { message = "Failed: ${it.message}" }
                         },
                         Modifier.fillMaxWidth().padding(bottom = 16.dp), enabled = splitSrc != null && rangeText.isNotBlank() && !busy

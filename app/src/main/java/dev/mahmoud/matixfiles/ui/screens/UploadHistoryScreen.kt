@@ -102,7 +102,7 @@ fun UploadHistoryScreen(nav: NavController) {
             IconButton({ nav.popBackStack() }) { Icon(LucideIcons.ArrowBack, "Back") }
             Column(Modifier.weight(1f)) {
                 Text("Upload history", style = MaterialTheme.typography.headlineSmall)
-                Text("${shown.size} of ${rows.size} entries", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(FileOps.ltr("${shown.size} of ${rows.size} entries"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Search history") },
@@ -115,7 +115,7 @@ fun UploadHistoryScreen(nav: NavController) {
         if (targets.size > 1) {
             LazyRow(contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { FilterChip(channel.isEmpty(), { channel = "" }, { Text("All channels") }) }
-                items(targets, key = { it.chatId }, contentType = { "row" }) { t -> FilterChip(channel == t.chatId, { channel = if (channel == t.chatId) "" else t.chatId }, { Text(t.title, maxLines = 1) }) }
+                items(targets, key = { it.chatId }, contentType = { "row" }) { t -> FilterChip(channel == t.chatId, { channel = if (channel == t.chatId) "" else t.chatId }, { Text(FileOps.ltr(t.title), maxLines = 1) }) }
             }
         }
         // Multi-select bulk delete for uploaded rows (Select button or long-press a row).
@@ -131,18 +131,18 @@ fun UploadHistoryScreen(nav: NavController) {
                 Text("Long-press an uploaded file to select several", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
             } else {
                 val allShown = shownUploads.isNotEmpty() && shownUploads.all { it.id in selectedIds }
-                Text("${selectedIds.size} selected", style = MaterialTheme.typography.labelLarge)
+                Text(FileOps.ltr("${selectedIds.size} selected"), style = MaterialTheme.typography.labelLarge)
                 TextButton({
                     selectedIds = if (allShown) selectedIds - shownUploads.map { it.id }.toSet()
                     else selectedIds + shownUploads.map { it.id }
-                }, enabled = shownUploads.isNotEmpty()) { Text(if (allShown) "Unselect all" else "Select all (${shownUploads.size})") }
+                }, enabled = shownUploads.isNotEmpty()) { Text(if (allShown) "Unselect all" else FileOps.ltr("Select all (${shownUploads.size})")) }
                 FilledTonalButton(
                     { bulkDeleteConfirm = true },
                     enabled = selectedIds.isNotEmpty() && !deleting,
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
                     Icon(LucideIcons.Delete, null); Spacer(Modifier.width(4.dp))
-                    Text(if (deleting) "Deleting…" else "Delete selected (${selectedIds.size})")
+                    Text(if (deleting) "Deleting…" else FileOps.ltr("Delete selected (${selectedIds.size})"))
                 }
                 TextButton({ selectMode = false; selectedIds = emptySet() }, enabled = !deleting) { Text("Cancel") }
             }
@@ -151,7 +151,7 @@ fun UploadHistoryScreen(nav: NavController) {
             val chosen = uploads.filter { it.id in selectedIds }
             AlertDialog(
                 onDismissRequest = { bulkDeleteConfirm = false },
-                title = { Text("Delete ${chosen.size} file(s) from Telegram?") },
+                title = { Text(FileOps.ltr("Delete ${FileOps.count(chosen.size, "file")} from Telegram?")) },
                 text = {
                     AdvancedWarning(
                         "Advanced warning: the selected files will be removed from their channel for everybody, " +
@@ -170,9 +170,9 @@ fun UploadHistoryScreen(nav: NavController) {
                             Toast.makeText(
                                 ctx,
                                 when {
-                                    errors.isEmpty() -> "Deleted ${done.size} file(s) from Telegram"
-                                    done.isEmpty() -> "Delete failed: ${errors.first()}"
-                                    else -> "Deleted ${done.size} file(s); ${errors.size} failed: ${errors.first()}"
+                                    errors.isEmpty() -> FileOps.ltr("Deleted ${FileOps.count(done.size, "file")} from Telegram")
+                                    done.isEmpty() -> FileOps.ltr("Delete failed: ${errors.first()}")
+                                    else -> FileOps.ltr("Deleted ${FileOps.count(done.size, "file")}; ${FileOps.count(errors.size, "failed", "failed")}: ${errors.first()}")
                                 },
                                 Toast.LENGTH_LONG
                             ).show()
@@ -195,10 +195,10 @@ fun UploadHistoryScreen(nav: NavController) {
                         },
                         onLongClick = { selectMode = true; selectedIds = selectedIds + up.id }
                     ) else Modifier,
-                    headlineContent = { Text(r.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    headlineContent = { Text(FileOps.ltr(r.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = {
                         Column {
-                            Text(r.detail, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(FileOps.ltr(r.detail), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(
                                 FileOps.ltr(histFmt.format(Date(r.at))) + " • → " + chName(r.channel),
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline

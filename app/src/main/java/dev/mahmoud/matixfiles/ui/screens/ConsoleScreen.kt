@@ -25,6 +25,7 @@ import androidx.navigation.NavController
 import dev.mahmoud.matixfiles.VaultXApp
 import dev.mahmoud.matixfiles.share.ShareManager
 import kotlinx.coroutines.delay
+import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.ui.MainViewModel
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.Dispatchers
@@ -106,18 +107,18 @@ fun ConsoleScreen(nav: NavController, main: MainViewModel) {
                     )
                     Text(
                         if (links.isEmpty()) "No active links. Create one with New link in the Share tab."
-                        else "${links.size} active link(s) · ${links.sumOf { it.online }} online",
+                        else FileOps.ltr("${FileOps.count(links.size, "active link")} · ${links.sumOf { it.online }} online"),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     links.forEach { l ->
                         Text(
-                            "• ${l.name}: ${if (l.paused) "paused" else l.status}" + (l.tunnelUrl?.let { " · $it" } ?: ""),
+                            FileOps.ltr("• ${l.name}: ${if (l.paused) "paused" else l.status}" + (l.tunnelUrl?.let { " · $it" } ?: "")),
                             style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis
                         )
                     }
                     url?.let { u ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(u, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(FileOps.ltr(u), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             TextButton({ clipboard.setText(AnnotatedString(u)); Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show() }) { Text("Copy") }
                         }
                     }
@@ -131,7 +132,7 @@ fun ConsoleScreen(nav: NavController, main: MainViewModel) {
                     Button({
                         warnIfClosed(p.toInt())
                         run("\$CF tunnel --url http://127.0.0.1:$p --no-autoupdate --protocol http2")
-                    }, Modifier.weight(1f)) { Text("Test tunnel → :$p") }
+                    }, Modifier.weight(1f)) { Text(FileOps.ltr("Test tunnel → :$p")) }
                     OutlinedButton({ proc?.destroy(); sl.share.ssh.stop("console"); lines.add("[stopped]") }) { Text("Stop") }
                 }
                 FilledTonalButton({
@@ -142,7 +143,7 @@ fun ConsoleScreen(nav: NavController, main: MainViewModel) {
                         val d = sl.share.ssh.start("console", p.toInt()) { lines.add(it) }
                         runCatching { url = d.await() }.onFailure { lines.add("[ssh error] ${it.message}") }
                     }
-                }, Modifier.fillMaxWidth()) { Text("Test SSH tunnel → :$p") }
+                }, Modifier.fillMaxWidth()) { Text(FileOps.ltr("Test SSH tunnel → :$p")) }
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val presets = listOf(
                         "Version" to "\$CF --version",
@@ -152,7 +153,7 @@ fun ConsoleScreen(nav: NavController, main: MainViewModel) {
                         "Ping" to "ping -c 2 1.1.1.1",
                         "Env" to "env | sort"
                     )
-                    items(presets) { (label, c) -> AssistChip({ run(c) }, { Text(label) }) }
+                    items(presets) { (label, c) -> AssistChip({ run(c) }, { Text(FileOps.ltr(label)) }) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(cmd, { cmd = it }, singleLine = true, label = { Text("Command (\$CF = cloudflared)") },
@@ -164,7 +165,7 @@ fun ConsoleScreen(nav: NavController, main: MainViewModel) {
         Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton({
                 clipboard.setText(AnnotatedString(lines.joinToString("\n")))
-                Toast.makeText(ctx, "Copied ${lines.size} lines", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, FileOps.ltr("Copied ${FileOps.count(lines.size, "line")}"), Toast.LENGTH_SHORT).show()
             }, Modifier.weight(1f)) { Text("Copy all log") }
             OutlinedButton({ lines.clear(); url = null }) { Text("Clear") }
         }
@@ -172,7 +173,7 @@ fun ConsoleScreen(nav: NavController, main: MainViewModel) {
             LazyColumn(state = list, contentPadding = PaddingValues(10.dp)) {
                 items(lines.size) { i ->
                     // The log is written from background threads and can shrink (Clear / trimming) while this row is composed.
-                    Text(lines.getOrNull(i).orEmpty(), fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 15.sp)
+                    Text(FileOps.ltr(lines.getOrNull(i).orEmpty()), fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 15.sp)
                 }
             }
         }

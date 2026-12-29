@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.ui.MainViewModel
 import dev.mahmoud.matixfiles.ui.openFile
 import kotlinx.coroutines.Dispatchers
@@ -63,8 +64,8 @@ fun MediaScreen(nav: NavController, main: MainViewModel) {
             LazyColumn {
                 items(files, key = { it.path }, contentType = { "audio" }) { f ->
                     ListItem(modifier = Modifier.clickable { openFile(ctx, nav, f) },
-                        headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text(f.parent.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        headlineContent = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(FileOps.ltr(f.parent.orEmpty()), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingContent = { FileThumb(f, 44) })
                 }
             }

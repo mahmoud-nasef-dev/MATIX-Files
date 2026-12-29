@@ -200,7 +200,7 @@ fun PlayerScreen(path: String, nav: NavController) {
         )
 
         hint?.let {
-            Text(it, color = Color.White, style = MaterialTheme.typography.titleLarge,
+            Text(FileOps.ltr(it), color = Color.White, style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = 0.55f), MaterialTheme.shapes.medium).padding(horizontal = 18.dp, vertical = 10.dp))
         }
 
@@ -221,13 +221,13 @@ fun PlayerScreen(path: String, nav: NavController) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton({ leave() }) { Icon(LucideIcons.ArrowBack, "Back", tint = Color.White) }
-                    Text(title, Modifier.weight(1f), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                    Text(FileOps.ltr(title), Modifier.weight(1f), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                     Box {
                         IconButton({ menu = true }) { Icon(LucideIcons.MoreVert, "More", tint = Color.White) }
                         DropdownMenu(menu, { menu = false }) {
                             listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { sp ->
                                 DropdownMenuItem(
-                                    text = { Text("Speed ${if (sp == 1f) "normal" else "${sp}x"}${if (speed == sp) "  ✓" else ""}") },
+                                    text = { Text(FileOps.ltr("Speed ${if (sp == 1f) "normal" else "${sp}x"}${if (speed == sp) "  ✓" else ""}")) },
                                     leadingIcon = { Icon(LucideIcons.Speed, null) },
                                     onClick = { speed = sp; exo.setPlaybackSpeed(sp); menu = false }
                                 )
@@ -262,7 +262,7 @@ fun PlayerScreen(path: String, nav: NavController) {
                         .navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(clock(pos), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                        Text(FileOps.ltr(clock(pos)), color = Color.White, style = MaterialTheme.typography.labelMedium)
                         val range = maxOf(dur, 1L).toFloat()
                         Slider(
                             value = pos.toFloat().coerceIn(0f, range),
@@ -275,7 +275,7 @@ fun PlayerScreen(path: String, nav: NavController) {
                                 inactiveTrackColor = Color.White.copy(alpha = 0.3f)
                             )
                         )
-                        Text(clock(dur), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                        Text(FileOps.ltr(clock(dur)), color = Color.White, style = MaterialTheme.typography.labelMedium)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         IconButton({

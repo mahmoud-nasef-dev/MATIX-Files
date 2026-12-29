@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import dev.mahmoud.matixfiles.VaultXApp
+import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.ui.components.*
 import dev.mahmoud.matixfiles.ui.theme.MatixColors
 import dev.mahmoud.matixfiles.ui.theme.heroForeground
@@ -91,8 +92,7 @@ fun ToolsScreen(nav: NavController, onOpenSettings: () -> Unit) {
                 }
                 volumes.forEach { v ->
                     Text(
-                        "${v.name}: ${dev.mahmoud.matixfiles.data.files.FileOps.formatSize(v.free)} free of " +
-                            dev.mahmoud.matixfiles.data.files.FileOps.formatSize(v.total),
+                        FileOps.ltr("${v.name}: ${FileOps.formatSize(v.free)} free of ${FileOps.formatSize(v.total)}"),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -164,8 +164,8 @@ private fun ToolTile(
     VxCard(modifier = modifier, onClick = onClick, padding = VxSpace.lg) {
         VxBadge(icon = icon, lightColor = color, baseColor = color, size = 46.dp)
         Spacer(Modifier.height(VxSpace.md))
-        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+        Text(FileOps.ltr(title), style = MaterialTheme.typography.titleSmall, maxLines = 2)
         Spacer(Modifier.height(2.dp))
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        Text(FileOps.ltr(subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
     }
 }

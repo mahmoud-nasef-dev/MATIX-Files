@@ -69,10 +69,10 @@ fun CompressScreen(nav: NavController) {
                 val i = p.getInt(CompressWorker.P_I, 0); val n = p.getInt(CompressWorker.P_N, 1); val pct = p.getInt(CompressWorker.P_PCT, 0)
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Compressing ${minOf(i + 1, n)} of $n", style = MaterialTheme.typography.titleSmall)
-                        Text(p.getString(CompressWorker.P_NAME).orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                        Text(FileOps.ltr("Compressing ${minOf(i + 1, n)} of $n"), style = MaterialTheme.typography.titleSmall)
+                        Text(FileOps.ltr(p.getString(CompressWorker.P_NAME).orEmpty()), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                         LinearProgressIndicator(progress = { ((i + pct / 100f) / n).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                        Text("$pct% of this file · you can leave this screen, it keeps running", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                        Text(FileOps.ltr("$pct% of this file · you can leave this screen, it keeps running"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                         OutlinedButton({ wm.cancelUniqueWork(CompressWorker.UNIQUE) }) { Text("Cancel") }
                     }
                 }
@@ -90,10 +90,10 @@ fun CompressScreen(nav: NavController) {
                             val tb = before.indices.filter { after[it] >= 0 }.sumOf { before[it] }
                             val ta = after.filter { it >= 0 }.sum()
                             Text("Done", style = MaterialTheme.typography.titleSmall)
-                            Text("Before ${FileOps.formatSize(tb)}  →  After ${FileOps.formatSize(ta)}  (${pctText(tb, ta)})", style = MaterialTheme.typography.bodyMedium)
+                            Text(FileOps.ltr("Before ${FileOps.formatSize(tb)}  →  After ${FileOps.formatSize(ta)}  (${pctText(tb, ta)})"), style = MaterialTheme.typography.bodyMedium)
                             names.indices.forEach { k ->
-                                if (after[k] >= 0) Text("${names[k]}: ${FileOps.formatSize(before[k])} → ${FileOps.formatSize(after[k])} ${pctText(before[k], after[k])}", style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                else Text("${names[k]}: failed (${errors?.getOrNull(k).orEmpty()})", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                if (after[k] >= 0) Text(FileOps.ltr("${names[k]}: ${FileOps.formatSize(before[k])} → ${FileOps.formatSize(after[k])} ${pctText(before[k], after[k])}"), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                else Text(FileOps.ltr("${names[k]}: failed (${errors?.getOrNull(k).orEmpty()})"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                             }
                             Text("The new files are next to the originals (name_compressed).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                         } else Text(if (info.state == WorkInfo.State.CANCELLED) "Cancelled. The originals were not changed." else "Compression failed.", style = MaterialTheme.typography.titleSmall)
@@ -110,8 +110,8 @@ fun CompressScreen(nav: NavController) {
             }
             items(picked, key = { it.path }, contentType = { "row" }) { f ->
                 ListItem(
-                    headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text("${FileOps.formatSize(f.length())} · ${if (MediaCompress.isVideo(f)) "video" else "photo"}") },
+                    headlineContent = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = { Text(FileOps.ltr("${FileOps.formatSize(f.length())} · ${if (MediaCompress.isVideo(f)) "video" else "photo"}")) },
                     trailingContent = { IconButton({ picked = picked - f }, enabled = !running) { Icon(LucideIcons.Close, "Remove") } }
                 )
             }
@@ -120,7 +120,7 @@ fun CompressScreen(nav: NavController) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Photos", style = MaterialTheme.typography.titleSmall)
-                        Text("Quality ${quality.toInt()}", style = MaterialTheme.typography.labelLarge)
+                        Text(FileOps.ltr("Quality ${quality.toInt()}"), style = MaterialTheme.typography.labelLarge)
                         Slider(quality, { quality = it }, valueRange = 30f..95f)
                         Text("Longest side", style = MaterialTheme.typography.labelLarge)
                         ChipRow(MAX_EDGES, maxEdge) { maxEdge = it }
@@ -170,7 +170,7 @@ fun CompressScreen(nav: NavController) {
 private fun ChipRow(options: List<Pair<Int, String>>, selected: Int, onPick: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(options) { (v, label) -> FilterChip(selected == v, { onPick(v) }, label = { Text(label) }) }
+            items(options) { (v, label) -> FilterChip(selected == v, { onPick(v) }, label = { Text(FileOps.ltr(label)) }) }
         }
     }
 }

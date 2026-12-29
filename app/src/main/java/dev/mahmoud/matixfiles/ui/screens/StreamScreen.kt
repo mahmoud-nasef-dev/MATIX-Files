@@ -102,7 +102,7 @@ fun StreamScreen(nav: NavController) {
         scope.launch {
             StreamServer.open(ctx, sl, u)
                 .onSuccess { links = it; browse(ctx, it.local) }
-                .onFailure { Toast.makeText(ctx, it.message ?: "Could not start the stream", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(ctx, FileOps.ltr(it.message ?: "Could not start the stream"), Toast.LENGTH_LONG).show() }
             busy = ""
         }
     }
@@ -113,7 +113,7 @@ fun StreamScreen(nav: NavController) {
         scope.launch {
             StreamServer.openLink(ctx, sl, link)
                 .onSuccess { links = it; link = ""; browse(ctx, it.local) }
-                .onFailure { Toast.makeText(ctx, it.message ?: "Could not open this link", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(ctx, FileOps.ltr(it.message ?: "Could not open this link"), Toast.LENGTH_LONG).show() }
             busy = ""
         }
     }
@@ -192,10 +192,10 @@ fun StreamScreen(nav: NavController) {
                 Card(Modifier.fillMaxWidth().padding(16.dp, 8.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Streaming now", style = MaterialTheme.typography.titleSmall)
-                        Text(StreamServer.nameOf(cur.token), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                        Text(FileOps.ltr(StreamServer.nameOf(cur.token)), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                         if (cur.wifi != null) {
                             Text("Open this link on any device on the same Wi-Fi:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                            SelectionContainer { Text(cur.wifi, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
+                            SelectionContainer { Text(FileOps.ltr(cur.wifi), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
                         } else Text(
                             if (wifiAllowed) "No Wi-Fi address found, so only this phone can open the link." else "Only this phone can open the link (Wi-Fi sharing is off).",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline
@@ -226,7 +226,7 @@ fun StreamScreen(nav: NavController) {
             )
             if (channels.size > 1) LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(channels, key = { it.first }, contentType = { "row" }) { (k, n) ->
-                    FilterChip(selected == k, { channel = k }, label = { Text("${title(k)} ($n)", maxLines = 1) })
+                    FilterChip(selected == k, { channel = k }, label = { Text(FileOps.ltr("${title(k)} ($n)"), maxLines = 1) })
                 }
             }
             when {
@@ -245,10 +245,10 @@ fun StreamScreen(nav: NavController) {
                                 Icon(LucideIcons.Movie, null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(plainNameOf(u), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                                    Text(FileOps.ltr(plainNameOf(u)), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                                     Text(
-                                        FileOps.formatSize(if (enc) VxCrypt.plainSize(u.fileSize) else u.fileSize) +
-                                            if (u.folderPath.isNotBlank()) " • ${u.folderPath}" else "",
+                                        FileOps.ltr(FileOps.formatSize(if (enc) VxCrypt.plainSize(u.fileSize) else u.fileSize) +
+                                            if (u.folderPath.isNotBlank()) " • ${u.folderPath}" else ""),
                                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, maxLines = 1, overflow = TextOverflow.Ellipsis
                                     )
                                 }

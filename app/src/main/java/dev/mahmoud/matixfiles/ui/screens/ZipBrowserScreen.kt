@@ -59,7 +59,7 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
     val entries by produceState<List<ZipTools.ZEntry>?>(null, zipPath, reload) {
         value = null
         value = withContext(Dispatchers.IO) {
-            runCatching { ZipTools.list(zip) }.getOrElse { error = "Cannot read zip: ${it.message}"; emptyList() }
+            runCatching { ZipTools.list(zip) }.getOrElse { error = FileOps.ltr("Cannot read zip: ${it.message}"); emptyList() }
         }
     }
     val nodes = remember(entries, dir) { entries?.let { ZipTools.children(it, dir) } ?: emptyList() }
@@ -79,7 +79,7 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
                 }
             }
             busy = false; selected = emptySet(); reload++
-            snack.showSnackbar(r.fold({ okMessage }, { "Failed: ${it.message}" }))
+            snack.showSnackbar(r.fold({ FileOps.ltr(okMessage) }, { FileOps.ltr("Failed: ${it.message}") }))
         }
     }
 
@@ -94,7 +94,7 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
                 }
             }
             busy = false
-            r.onSuccess { openFile(ctx, nav, it) }.onFailure { snack.showSnackbar("Cannot open: ${it.message}") }
+            r.onSuccess { openFile(ctx, nav, it) }.onFailure { snack.showSnackbar(FileOps.ltr("Cannot open: ${it.message}")) }
         }
     }
 
@@ -103,8 +103,8 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
         topBar = {
             TopAppBar(
                 title = {
-                    if (selected.isNotEmpty()) Text("${selected.size} selected")
-                    else Text(if (dir.isEmpty()) zip.name else "${zip.name}/$dir", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (selected.isNotEmpty()) Text(FileOps.ltr("${selected.size} selected"))
+                    else Text(FileOps.ltr(if (dir.isEmpty()) zip.name else "${zip.name}/$dir"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 navigationIcon = {
                     IconButton({ if (selected.isNotEmpty()) selected = emptySet() else if (dir.isNotEmpty()) up() else nav.popBackStack() }) {
@@ -143,11 +143,11 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
                             },
                             onLongClick = { selected = if (sel) selected - n.path else selected + n.path }
                         ),
-                        headlineContent = { Text(n.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        headlineContent = { Text(FileOps.ltr(n.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {
                             Text(
                                 if (n.isDir) "Folder"
-                                else "${FileOps.formatSize(n.size)} • ${if (n.time > 0) FileOps.ltr(fmt.format(Date(n.time))) else ""}"
+                                else FileOps.ltr("${FileOps.formatSize(n.size)} • ${if (n.time > 0) fmt.format(Date(n.time)) else ""}")
                             )
                         },
                         leadingContent = {
@@ -168,9 +168,9 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
     deleting?.let { paths ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Delete ${paths.size} item(s) from the zip?") },
+            title = { Text(FileOps.ltr("Delete ${FileOps.count(paths.size, "item")} from the zip?")) },
             text = { Text("They are removed from the zip file itself. This cannot be undone.") },
-            confirmButton = { TextButton({ deleting = null; work("Deleted from ${zip.name}", "Deleting from zip") { reporter -> ZipTools.remove(zip, paths, reporter) } }) { Text("Delete") } },
+            confirmButton = { TextButton({ deleting = null; work(FileOps.ltr("Deleted from ${zip.name}"), "Deleting from zip") { reporter -> ZipTools.remove(zip, paths, reporter) } }) { Text("Delete") } },
             dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } }
         )
     }
@@ -178,11 +178,11 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
     when (val a = action) {
         is ZipAction.CopyTo -> FolderPickerDialog(zip.parentFile ?: Environment.getExternalStorageDirectory(), Environment.getExternalStorageDirectory(), { action = null }) { dest ->
             action = null
-            work("Copied to ${dest.path}", "Copying from zip") { reporter -> ZipTools.extractSelected(zip, a.paths, dest, reporter) }
+            work(FileOps.ltr("Copied to ${dest.path}"), "Copying from zip") { reporter -> ZipTools.extractSelected(zip, a.paths, dest, reporter) }
         }
         is ZipAction.MoveTo -> FolderPickerDialog(zip.parentFile ?: Environment.getExternalStorageDirectory(), Environment.getExternalStorageDirectory(), { action = null }) { dest ->
             action = null
-            work("Moved to ${dest.path}", "Moving from zip") { reporter ->
+            work(FileOps.ltr("Moved to ${dest.path}"), "Moving from zip") { reporter ->
                 // Two halves of one bar: extract out, then rewrite the zip without the moved entries.
                 ZipTools.extractSelected(zip, a.paths, dest, reporter?.sub(0, 1, 2))
                 ZipTools.remove(zip, a.paths, reporter?.sub(1, 1, 2)) // only reached if extraction succeeded
@@ -190,7 +190,7 @@ fun ZipBrowserScreen(zipPath: String, nav: NavController) {
         }
         is ZipAction.Rename -> InputDialog("Rename inside zip", a.path.substringAfterLast('/'), { action = null }, selectBaseName = !a.isDir) { name ->
             action = null
-            work("Renamed in ${zip.name}", "Renaming in zip") { reporter -> ZipTools.rename(zip, a.path, name, reporter) }
+            work(FileOps.ltr("Renamed in ${zip.name}"), "Renaming in zip") { reporter -> ZipTools.rename(zip, a.path, name, reporter) }
         }
         null -> {}
     }

@@ -268,7 +268,7 @@ object ApkTools {
                 // staged files must be readable by the shell: move parts to Download first if cache is private
                 val readable = ordered.map { readableSource(it) }
                 try {
-                    onProgress("Staging ${ordered.size} APKs…")
+                    onProgress("Staging ${FileOps.count(ordered.size, "APK", "APKs")}…")
                     staged = stage(runMode, readable.map { it.first }, "split")
                     onProgress(
                         if (runMode == PrivilegedAccess.SHIZUKU) "Installing splits via Shizuku…"
@@ -319,11 +319,11 @@ object ApkTools {
                         error(friendly(out, "Split install"))
                     }
                     buildString {
-                        append("Installed ${bundle.name} (${ordered.size} APKs) via ")
+                        append("Installed ${bundle.name} (${FileOps.count(ordered.size, "APK", "APKs")}) via ")
                         append(if (runMode == PrivilegedAccess.SHIZUKU) "Shizuku" else "Root")
                         append(".")
                         if (skipped.isNotEmpty()) append("\nSkipped: ${skipped.joinToString()}")
-                        if (obbCount > 0) append("\nNote: $obbCount .obb file(s) in the bundle were not installed; the app may need them separately.")
+                        if (obbCount > 0) append("\nNote: ${FileOps.count(obbCount, ".obb file")} in the bundle were not installed; the app may need them separately.")
                     }
                 } finally {
                     readable.forEach { it.second?.let { t -> runCatching { t.delete() } } }

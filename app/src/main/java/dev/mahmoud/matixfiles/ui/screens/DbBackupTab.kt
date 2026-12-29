@@ -46,7 +46,7 @@ fun IntervalPicker(current: String, onApply: (String) -> Unit) {
     val bad = custom.isNotBlank() && Intervals.parse(custom) == null
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            presets.forEach { FilterChip(current == it, { onApply(it) }, label = { Text(it) }) }
+            presets.forEach { FilterChip(current == it, { onApply(it) }, label = { Text(FileOps.ltr(it)) }) }
         }
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
@@ -56,7 +56,7 @@ fun IntervalPicker(current: String, onApply: (String) -> Unit) {
             )
             FilledTonalButton({ onApply(custom.lowercase()) }, enabled = custom.isNotBlank() && !bad, modifier = Modifier.padding(top = 8.dp)) { Text("Set") }
         }
-        Text("Now: ${Intervals.describe(current)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+        Text(FileOps.ltr("Now: ${Intervals.describe(current)}"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -68,7 +68,7 @@ fun DelayPicker(current: String, onApply: (String) -> Unit) {
     val bad = custom.isNotBlank() && Intervals.parseSeconds(custom) == null
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            presets.forEach { FilterChip(current == it, { onApply(it) }, label = { Text(it) }) }
+            presets.forEach { FilterChip(current == it, { onApply(it) }, label = { Text(FileOps.ltr(it)) }) }
         }
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
@@ -78,7 +78,7 @@ fun DelayPicker(current: String, onApply: (String) -> Unit) {
             )
             FilledTonalButton({ onApply(custom.lowercase()) }, enabled = custom.isNotBlank() && !bad, modifier = Modifier.padding(top = 8.dp)) { Text("Set") }
         }
-        Text("Now: ${Intervals.describeSeconds(current)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+        Text(FileOps.ltr("Now: ${Intervals.describeSeconds(current)}"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -90,7 +90,7 @@ fun SplitPicker(current: String, onApply: (String) -> Unit) {
     val bad = custom.isNotBlank() && Intervals.parseSize(custom) == null
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            presets.forEach { FilterChip(current == it, { onApply(it) }, label = { Text(it) }) }
+            presets.forEach { FilterChip(current == it, { onApply(it) }, label = { Text(FileOps.ltr(it)) }) }
         }
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
@@ -142,7 +142,7 @@ fun DbBackupTab(sl: ServiceLocator) {
                         out
                     }
                 }
-                Toast.makeText(ctx, r.fold({ "Database exported: ${it.path}" }, { "Export failed: ${it.message}" }), Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, r.fold({ FileOps.ltr("Database exported: ${it.path}") }, { FileOps.ltr("Export failed: ${it.message}") }), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -155,9 +155,9 @@ fun DbBackupTab(sl: ServiceLocator) {
                 }
                 r.onSuccess {
                     BackupScheduler.apply(ctx, sl.settings)
-                    Toast.makeText(ctx, "Imported ${it.uploads} uploaded files, ${it.history} backup records, ${it.channels} channels and ${it.folders} folders", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, FileOps.ltr("Imported ${FileOps.count(it.uploads, "uploaded file")}, ${FileOps.count(it.history, "backup record")}, ${FileOps.count(it.channels, "channel")} and ${FileOps.count(it.folders, "folder")}"), Toast.LENGTH_LONG).show()
                 }
-                    .onFailure { Toast.makeText(ctx, "Import failed: ${it.message}", Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(ctx, FileOps.ltr("Import failed: ${it.message}"), Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -195,9 +195,9 @@ fun DbBackupTab(sl: ServiceLocator) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Upload database (files, backup history, channels and their folders)", style = MaterialTheme.typography.titleMedium)
-                    Text("Uploaded to Telegram: ${uploads.size} files (${FileOps.formatSize(uploads.sumOf { it.fileSize })})")
-                    Text("Backed up by schedule: $backupCount files")
-                    Text("Not uploaded yet: ${waiting.size} in queue" + (scanned?.let { " + ${it.size} new in backup folders" } ?: ""))
+                    Text(FileOps.ltr("Uploaded to Telegram: ${FileOps.count(uploads.size, "file")} (${FileOps.formatSize(uploads.sumOf { it.fileSize })})"))
+                    Text(FileOps.ltr("Backed up by schedule: ${FileOps.count(backupCount, "file")}"))
+                    Text(FileOps.ltr("Not uploaded yet: ${waiting.size} in queue" + (scanned?.let { " + ${it.size} new in backup folders" } ?: "")))
                 }
             }
         }
@@ -230,7 +230,7 @@ fun DbBackupTab(sl: ServiceLocator) {
                     AdvancedWarning("Advanced warning: Bot API cannot read the channel, so files deleted in Telegram cannot be detected. Switch to TDLib in Settings for Refresh from Telegram and the 15-minute background refresh.")
                 }
                 if (refreshMsg.isNotBlank()) {
-                    Text(refreshMsg, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                    Text(FileOps.ltr(refreshMsg), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
                 }
             }
         }
@@ -242,9 +242,9 @@ fun DbBackupTab(sl: ServiceLocator) {
                     busy = false
                     r.onSuccess {
                         BackupScheduler.apply(ctx, sl.settings)
-                        Toast.makeText(ctx, "Restored ${it.uploads} uploaded files, ${it.history} backup records, ${it.channels} channels and ${it.folders} folders from the pinned backup", Toast.LENGTH_LONG).show()
+                        Toast.makeText(ctx, FileOps.ltr("Restored ${FileOps.count(it.uploads, "uploaded file")}, ${FileOps.count(it.history, "backup record")}, ${FileOps.count(it.channels, "channel")} and ${FileOps.count(it.folders, "folder")} from the pinned backup"), Toast.LENGTH_LONG).show()
                     }
-                        .onFailure { Toast.makeText(ctx, "Restore failed: ${it.message}", Toast.LENGTH_LONG).show() }
+                        .onFailure { Toast.makeText(ctx, FileOps.ltr("Restore failed: ${it.message}"), Toast.LENGTH_LONG).show() }
                 }
             }, enabled = !busy) {
                 Icon(LucideIcons.Restore, null); Spacer(Modifier.width(6.dp)); Text("Restore from pinned Telegram backup")
@@ -256,7 +256,7 @@ fun DbBackupTab(sl: ServiceLocator) {
                     busy = true
                     val r = DbBackupJob.uploadNow(ctx, sl)
                     busy = false
-                    Toast.makeText(ctx, if (r.isSuccess) "Database uploaded to Telegram and pinned" else (r.exceptionOrNull()?.message ?: "Upload failed"), Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, FileOps.ltr(if (r.isSuccess) "Database uploaded to Telegram and pinned" else (r.exceptionOrNull()?.message ?: "Upload failed")), Toast.LENGTH_LONG).show()
                 }
             }, enabled = !busy) {
                 Icon(LucideIcons.PushPin, null); Spacer(Modifier.width(6.dp)); Text(if (busy) "Uploading…" else "Upload to Telegram (all channels, auto-pin)")
@@ -279,8 +279,8 @@ fun DbBackupTab(sl: ServiceLocator) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(view == 0, { view = 0 }, label = { Text("Uploaded (${uploads.size})") })
-                FilterChip(view == 1, { view = 1 }, label = { Text("Not uploaded (${waiting.size + (scanned?.size ?: 0)})") })
+                FilterChip(view == 0, { view = 0 }, label = { Text(FileOps.ltr("Uploaded (${uploads.size})")) })
+                FilterChip(view == 1, { view = 1 }, label = { Text(FileOps.ltr("Not uploaded (${waiting.size + (scanned?.size ?: 0)})")) })
             }
         }
         if (view == 1) {
@@ -294,20 +294,20 @@ fun DbBackupTab(sl: ServiceLocator) {
                 }, enabled = !busy) { Icon(LucideIcons.Search, null); Spacer(Modifier.width(6.dp)); Text("Scan backup folders") }
             }
             items(waiting, key = { "q" + it.id }, contentType = { "row" }) { q ->
-                ListItem(headlineContent = { Text(File(q.path).name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(q.status + (q.error?.let { " — $it" } ?: "")) })
+                ListItem(headlineContent = { Text(FileOps.ltr(File(q.path).name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = { Text(FileOps.ltr(q.status + (q.error?.let { " — $it" } ?: ""))) })
             }
             items((scanned ?: emptyList()).take(300), key = { "s" + it.chat + "|" + it.fp }) { c ->
-                ListItem(headlineContent = { Text(c.file.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text("Not backed up yet • ${FileOps.formatSize(c.file.length())}", maxLines = 1) })
+                ListItem(headlineContent = { Text(FileOps.ltr(c.file.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = { Text(FileOps.ltr("Not backed up yet • ${FileOps.formatSize(c.file.length())}"), maxLines = 1) })
             }
             if (waiting.isEmpty() && (scanned?.isEmpty() != false)) item { Text("Nothing waiting. Tap “Scan backup folders” to look for new files.") }
         } else {
             items(uploads.take(500), key = { "u" + it.id }) { u ->
-                ListItem(headlineContent = { Text(u.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text("${FileOps.formatSize(u.fileSize)}${if (u.folderPath.isNotBlank()) " • ${u.folderPath}" else ""}", maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                ListItem(headlineContent = { Text(FileOps.ltr(u.fileName), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = { Text(FileOps.ltr("${FileOps.formatSize(u.fileSize)}${if (u.folderPath.isNotBlank()) " • ${u.folderPath}" else ""}"), maxLines = 1, overflow = TextOverflow.Ellipsis) })
             }
-            if (uploads.size > 500) item { Text("Showing 500 of ${uploads.size}. Export to get the full list.") }
+            if (uploads.size > 500) item { Text(FileOps.ltr("Showing 500 of ${uploads.size}. Export to get the full list.")) }
         }
     }
 }

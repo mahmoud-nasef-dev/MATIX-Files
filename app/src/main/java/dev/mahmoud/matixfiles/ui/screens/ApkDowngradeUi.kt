@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.mahmoud.matixfiles.data.files.ApkDowngrade
 import dev.mahmoud.matixfiles.data.files.DowngradeInfo
+import dev.mahmoud.matixfiles.data.files.FileOps
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -64,10 +65,10 @@ internal fun DowngradeApkDialog(apk: File, onDismiss: () -> Unit, onDone: () -> 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 when {
-                    result != null -> Text(result!!)
+                    result != null -> Text(FileOps.ltr(result!!))
                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator()
-                        Text(progress!!, Modifier.padding(start = 16.dp))
+                        Text(FileOps.ltr(progress!!), Modifier.padding(start = 16.dp))
                     }
                     i == null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator()
@@ -76,19 +77,19 @@ internal fun DowngradeApkDialog(apk: File, onDismiss: () -> Unit, onDone: () -> 
                     else -> {
                         val d = i!!
                         Text(
-                            "${d.label}\n${d.pkg ?: apk.name}",
+                            FileOps.ltr("${d.label}\n${d.pkg ?: apk.name}"),
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "Installed: v${d.installedVersionName?.ifBlank { "?" } ?: "—"} (${d.installedVersionCode ?: "—"})\n" +
+                            FileOps.ltr("Installed: v${d.installedVersionName?.ifBlank { "?" } ?: "—"} (${d.installedVersionCode ?: "—"})\n" +
                                 "This APK: v${d.apkVersionName.ifBlank { "?" }} (${d.apkVersionCode})" +
                                 when {
                                     d.older -> "  ·  older"
                                     d.sameVersion -> "  ·  same version (reinstall)"
                                     d.installed -> "  ·  newer (this is an update)"
                                     else -> ""
-                                },
+                                }),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -106,11 +107,11 @@ internal fun DowngradeApkDialog(apk: File, onDismiss: () -> Unit, onDone: () -> 
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         blocked?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 10.dp))
+                            Text(FileOps.ltr(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 10.dp))
                         }
                         error?.let {
                             Text(
-                                it,
+                                FileOps.ltr(it),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier

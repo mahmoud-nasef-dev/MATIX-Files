@@ -18,6 +18,7 @@ import dev.mahmoud.matixfiles.ServiceLocator
 import dev.mahmoud.matixfiles.VaultXApp
 import dev.mahmoud.matixfiles.data.ReleaseInfo
 import dev.mahmoud.matixfiles.data.UpdateChecker
+import dev.mahmoud.matixfiles.data.files.FileOps
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -44,7 +45,7 @@ internal fun ColumnScope.UpdatesControls(sl: ServiceLocator) {
     var error by remember { mutableStateOf<String?>(null) }
     var newer by remember { mutableStateOf<List<ReleaseInfo>?>(null) }
 
-    Text("Installed version: $current", style = MaterialTheme.typography.titleSmall)
+    Text(FileOps.ltr("Installed version: $current"), style = MaterialTheme.typography.titleSmall)
     Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Check for updates automatically", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         VxSwitch(auto, { scope.launch { sl.settings.setUpdateAuto(it) } })
@@ -64,27 +65,27 @@ internal fun ColumnScope.UpdatesControls(sl: ServiceLocator) {
         if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
         Text(if (busy) "Checking…" else "Check for updates")
     }
-    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    error?.let { Text(FileOps.ltr(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     newer?.let { list ->
-        if (list.isEmpty()) Text("You have the latest version ($current).", style = MaterialTheme.typography.bodyMedium)
+        if (list.isEmpty()) Text(FileOps.ltr("You have the latest version ($current)."), style = MaterialTheme.typography.bodyMedium)
         else {
-            Text("${list.size} newer version${if (list.size == 1) "" else "s"} on GitHub", style = MaterialTheme.typography.titleSmall)
+            Text(FileOps.ltr("${FileOps.count(list.size, "newer version")} on GitHub"), style = MaterialTheme.typography.titleSmall)
             Button({ downloadRelease(ctx, list.first()) }, Modifier.fillMaxWidth()) {
-                Text("Download latest (${list.first().tag})${sizeText(list.first().apkSize)}")
+                Text(FileOps.ltr("Download latest (${list.first().tag})${sizeText(list.first().apkSize)}"))
             }
             list.forEach { r ->
                 Column(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${r.tag}  ·  ${r.date}${sizeText(r.apkSize)}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(FileOps.ltr("${r.tag}  ·  ${r.date}${sizeText(r.apkSize)}"), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         TextButton({ downloadRelease(ctx, r) }) { Text("Download") }
                     }
-                    if (r.notes.isNotBlank()) Text(r.notes.take(240), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                    if (r.notes.isNotBlank()) Text(FileOps.ltr(r.notes.take(240)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 }
             }
         }
     }
     OutlinedButton({ openInBrowser(ctx, UpdateChecker.REPO_URL) }, Modifier.fillMaxWidth()) { Text("Open GitHub repository") }
-    Text(UpdateChecker.REPO_URL.removePrefix("https://"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+    Text(FileOps.ltr(UpdateChecker.REPO_URL.removePrefix("https://")), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
     OutlinedButton({ openInBrowser(ctx, UpdateChecker.RELEASES_URL) }, Modifier.fillMaxWidth()) { Text("All releases") }
 }
 
@@ -150,13 +151,13 @@ internal fun AutoUpdateCheck() {
         val latest = found.first()
         AlertDialog(
             onDismissRequest = { found = emptyList() },
-            title = { Text("Update available: ${latest.tag}") },
+            title = { Text(FileOps.ltr("Update available: ${latest.tag}")) },
             text = {
                 Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                    Text("You have ${appVersionName(ctx)}. ${found.size} newer version${if (found.size == 1) "" else "s"} found on GitHub:")
+                    Text(FileOps.ltr("You have ${appVersionName(ctx)}. ${FileOps.count(found.size, "newer version")} found on GitHub:"))
                     Spacer(Modifier.height(8.dp))
-                    found.forEach { Text("• ${it.tag}  (${it.date})", style = MaterialTheme.typography.bodyMedium) }
-                    if (latest.notes.isNotBlank()) { Spacer(Modifier.height(10.dp)); Text(latest.notes.take(500), style = MaterialTheme.typography.bodySmall) }
+                    found.forEach { Text(FileOps.ltr("• ${it.tag}  (${it.date})"), style = MaterialTheme.typography.bodyMedium) }
+                    if (latest.notes.isNotBlank()) { Spacer(Modifier.height(10.dp)); Text(FileOps.ltr(latest.notes.take(500)), style = MaterialTheme.typography.bodySmall) }
                 }
             },
             confirmButton = { TextButton({ downloadRelease(ctx, latest); found = emptyList() }) { Text("Download") } },

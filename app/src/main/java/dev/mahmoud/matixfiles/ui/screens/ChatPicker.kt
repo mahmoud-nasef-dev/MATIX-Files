@@ -3,6 +3,7 @@
 package dev.mahmoud.matixfiles.ui.screens
 
 import dev.mahmoud.matixfiles.ui.icons.LucideIcons
+import dev.mahmoud.matixfiles.data.files.FileOps
 
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -104,7 +105,7 @@ fun ChatPickerDialog(sl: ServiceLocator, onDismiss: () -> Unit) {
                 OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Search channels and groups") }, modifier = Modifier.fillMaxWidth())
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 error?.let {
-                    Text(it, color = Color.Red, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, style = MaterialTheme.typography.bodySmall)
+                    Text(FileOps.ltr(it), color = Color.Red, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, style = MaterialTheme.typography.bodySmall)
                 }
                 if (mode != "tdlib") {
                     Text(
@@ -116,8 +117,8 @@ fun ChatPickerDialog(sl: ServiceLocator, onDismiss: () -> Unit) {
                     items(rows.filter { it.title.contains(query, ignoreCase = true) }, key = { it.key }) { r ->
                         ListItem(
                             modifier = Modifier.clickable { toggle(r.key, r.title) },
-                            headlineContent = { Text(r.title) },
-                            supportingContent = { Text(r.sub) },
+                            headlineContent = { Text(FileOps.ltr(r.title)) },
+                            supportingContent = { Text(FileOps.ltr(r.sub)) },
                             leadingContent = { Icon(when (r.icon) { 0 -> LucideIcons.Bookmark; 1 -> LucideIcons.Campaign; else -> LucideIcons.Groups }, null) },
                             trailingContent = { Checkbox(r.key in selected, { toggle(r.key, r.title) }) }
                         )
@@ -148,7 +149,7 @@ fun ChatPickerDialog(sl: ServiceLocator, onDismiss: () -> Unit) {
                         folderQueue = chosen
                     }
                 }
-            }) { Text("Save (${selected.size})") }
+            }) { Text(FileOps.ltr("Save (${selected.size})")) }
         },
         dismissButton = { TextButton(onDismiss) { Text("Close") } }
     )
@@ -173,7 +174,7 @@ fun ChatPickerDialog(sl: ServiceLocator, onDismiss: () -> Unit) {
                         chats = listOf(c) + chats.filter { it.id != c.id }
                         selected = selected + (c.id.toString() to c.title)
                     }
-                    .onFailure { Toast.makeText(ctx, it.message ?: "Could not create", Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(ctx, FileOps.ltr(it.message ?: "Could not create"), Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -185,7 +186,7 @@ fun ChatPickerDialog(sl: ServiceLocator, onDismiss: () -> Unit) {
  * All channels are ticked at first, so a plain "Upload" keeps the old behaviour.
  */
 @Composable
-fun UploadTargetDialog(sl: ServiceLocator, count: Int, onDismiss: () -> Unit, onPick: (List<String>?) -> Unit) {
+fun UploadTargetDialog(sl: ServiceLocator, count: Int, onDismiss: () -> Unit, onPick: (List<String>?, Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     var targets by remember { mutableStateOf<List<dev.mahmoud.matixfiles.data.db.BackupTarget>?>(null) }
     var ticked by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -193,6 +194,8 @@ fun UploadTargetDialog(sl: ServiceLocator, count: Int, onDismiss: () -> Unit, on
     var encOn by remember { mutableStateOf(false) }
     var hasKey by remember { mutableStateOf(false) }
     var explained by remember { mutableStateOf(false) }
+    // Applies to this upload only; the global Encrypted upload setting is never changed here.
+    var skipEncryption by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         BackupTargets.ensureSeeded(sl)
         val l = sl.db.targetDao().list()
@@ -214,7 +217,7 @@ fun UploadTargetDialog(sl: ServiceLocator, count: Int, onDismiss: () -> Unit, on
                 Text(
                     "New uploads are encrypted by default before they are sent to Telegram. " +
                         "To use this, create or import an encryption key in Settings → Encrypted upload (keep the keystore file and password safe). " +
-                        "If you continue now without a key, encrypted upload will be turned off for now so the upload can proceed."
+                        "If you continue now without a key, only this upload will be sent without encryption; the setting stays unchanged."
                 )
             },
             confirmButton = {
@@ -224,12 +227,8 @@ fun UploadTargetDialog(sl: ServiceLocator, count: Int, onDismiss: () -> Unit, on
             },
             dismissButton = {
                 TextButton({
-                    scope.launch {
-                        sl.settings.setEncEnabled(false)
-                        sl.settings.setEncExplained(true)
-                        encOn = false
-                        explained = true
-                    }
+                    skipEncryption = true
+                    explained = true
                 }) { Text("Upload without encryption") }
             }
         )
@@ -237,17 +236,17 @@ fun UploadTargetDialog(sl: ServiceLocator, count: Int, onDismiss: () -> Unit, on
     }
 
     val list = targets ?: return
-    if (list.size <= 1) { onPick(null); return }
+    if (list.size <= 1) { onPick(null, skipEncryption); return }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Upload $count item(s) to") },
+        title = { Text(FileOps.ltr("Upload ${FileOps.count(count, "item")} to")) },
         text = {
             Column {
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
                     items(list, key = { it.chatId }, contentType = { "row" }) { t ->
                         ListItem(
                             modifier = Modifier.clickable { ticked = if (t.chatId in ticked) ticked - t.chatId else ticked + t.chatId },
-                            headlineContent = { Text(t.title, maxLines = 1) },
+                            headlineContent = { Text(FileOps.ltr(t.title), maxLines = 1) },
                             leadingContent = { Icon(LucideIcons.Campaign, null) },
                             trailingContent = { Checkbox(t.chatId in ticked, { ticked = if (t.chatId in ticked) ticked - t.chatId else ticked + t.chatId }) }
                         )
@@ -256,7 +255,7 @@ fun UploadTargetDialog(sl: ServiceLocator, count: Int, onDismiss: () -> Unit, on
                 Text("Each ticked channel gets its own copy.", style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(enabled = ticked.isNotEmpty(), onClick = { onPick(list.map { it.chatId }.filter { it in ticked }) }) { Text("Upload (${ticked.size})") } },
+        confirmButton = { TextButton(enabled = ticked.isNotEmpty(), onClick = { onPick(list.map { it.chatId }.filter { it in ticked }, skipEncryption) }) { Text(FileOps.ltr("Upload (${ticked.size})")) } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } }
     )
 }
@@ -295,7 +294,7 @@ fun ChannelsDialog(sl: ServiceLocator, onDismiss: () -> Unit) {
                                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                     Icon(LucideIcons.Campaign, null)
                                     Spacer(Modifier.width(8.dp))
-                                    Text(t.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                                    Text(FileOps.ltr(t.title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1)
                                     IconButton({
                                         scope.launch {
                                             BackupTargets.saveSelection(sl, targets.filter { it.chatId != t.chatId }.map { it.chatId to it.title })
@@ -306,7 +305,7 @@ fun ChannelsDialog(sl: ServiceLocator, onDismiss: () -> Unit) {
                                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         Icon(LucideIcons.Folder, null, Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text(f.path, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                        Text(FileOps.ltr(f.path), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                                         IconButton({ scope.launch { sl.db.targetDao().removeFolder(t.chatId, f.path) } }) { Icon(LucideIcons.Close, "Remove folder", Modifier.size(18.dp)) }
                                     }
                                 }
@@ -385,17 +384,17 @@ ticked = fromDb // DB is source of truth; legacy map would resurrect cleared fol
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "$title — tick the folders that back up to this channel. Subfolders of a ticked folder are included.",
+                    FileOps.ltr("$title — tick the folders that back up to this channel. Subfolders of a ticked folder are included."),
                     style = MaterialTheme.typography.bodySmall
                 )
                 if (ticked.isNotEmpty()) {
-                    Text("Selected (${ticked.size}):", style = MaterialTheme.typography.labelMedium)
+                    Text(FileOps.ltr("Selected (${ticked.size}):"), style = MaterialTheme.typography.labelMedium)
                     LazyColumn(Modifier.heightIn(max = 110.dp)) {
                         items(ticked.sorted(), key = { it }) { path ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(LucideIcons.Folder, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(path, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(FileOps.ltr(path), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 IconButton({ toggle(path) }, Modifier.size(32.dp)) {
                                     Icon(LucideIcons.Close, "Remove folder", Modifier.size(18.dp))
                                 }
@@ -406,7 +405,7 @@ ticked = fromDb // DB is source of truth; legacy map would resurrect cleared fol
                     Text("No folders selected yet.", style = MaterialTheme.typography.bodySmall)
                 }
                 HorizontalDivider()
-                Text(cur.path, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(FileOps.ltr(cur.path), style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(cur.path in ticked, { toggle(cur.path) })
                     Text("Select this folder", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -422,14 +421,14 @@ ticked = fromDb // DB is source of truth; legacy map would resurrect cleared fol
                     items(dirs, key = { it.path }, contentType = { "row" }) { d ->
                         ListItem(
                             headlineContent = {
-                                Text(d.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                Text(FileOps.ltr(d.name), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.clickable { cur = d })
                             },
                             supportingContent = {
                                 val subs = remember(d.path) {
                                     d.listFiles()?.count { it.isDirectory && !it.name.startsWith(".") } ?: 0
                                 }
-                                if (subs > 0) Text("$subs subfolder(s) — tap name to open", style = MaterialTheme.typography.labelSmall)
+                                if (subs > 0) Text(FileOps.ltr("${FileOps.count(subs, "subfolder")} — tap name to open"), style = MaterialTheme.typography.labelSmall)
                             },
                             leadingContent = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -460,13 +459,13 @@ ticked = fromDb // DB is source of truth; legacy map would resurrect cleared fol
                     runCatching { dev.mahmoud.matixfiles.work.BackupScheduler.apply(ctx, sl.settings) }
                     Toast.makeText(
                         ctx,
-                        if (ticked.isEmpty()) "No folders bound to $title" else "${ticked.size} folder(s) bound to $title",
+                        if (ticked.isEmpty()) "No folders bound to $title" else FileOps.ltr("${FileOps.count(ticked.size, "folder")} bound to $title"),
                         Toast.LENGTH_SHORT
                     ).show()
                     saving = false
                     onDone()
                 }
-            }) { Text(if (remaining > 0) "Save (${ticked.size}), next channel" else "Save (${ticked.size})") }
+            }) { Text(if (remaining > 0) FileOps.ltr("Save (${ticked.size}), next channel") else FileOps.ltr("Save (${ticked.size})")) }
         },
         dismissButton = {
             TextButton(enabled = !saving, onClick = onDone) {
@@ -480,7 +479,7 @@ ticked = fromDb // DB is source of truth; legacy map would resurrect cleared fol
 @Composable
 internal fun AdvancedWarning(text: String, modifier: Modifier = Modifier) {
     Text(
-        text,
+        FileOps.ltr(text),
         modifier = modifier,
         color = Color.Red,
         fontWeight = FontWeight.Bold,

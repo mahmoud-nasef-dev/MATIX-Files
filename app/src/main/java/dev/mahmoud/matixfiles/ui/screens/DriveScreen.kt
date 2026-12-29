@@ -29,6 +29,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,7 +117,7 @@ fun DriveScreen(nav: NavController) {
 
     val signedIn = accounts?.isNotEmpty() == true
 
-    fun toast(t: String) = Toast.makeText(ctx, t, Toast.LENGTH_LONG).show()
+    fun toast(t: String) = Toast.makeText(ctx, FileOps.ltr(t), Toast.LENGTH_LONG).show()
 
     fun load() {
         scope.launch {
@@ -185,8 +187,8 @@ fun DriveScreen(nav: NavController) {
         scope.launch {
             progress = null
             val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VaultX_Drive/${f.name.replace('/', '_')}")
-            runCatching { downloadTree(drive, f, dir) { name -> busy = "Downloading $name…" } }
-                .onSuccess { toast("Saved $it file(s) in Download/VaultX_Drive/${f.name}") }
+            runCatching { downloadTree(drive, f, dir) { name -> busy = FileOps.ltr("Downloading $name…") } }
+                .onSuccess { toast(FileOps.ltr("Saved ${FileOps.count(it, "file")} in Download/VaultX_Drive/${f.name}")) }
                 .onFailure { toast("Download failed: ${it.message}") }
             busy = null
         }
@@ -218,7 +220,7 @@ fun DriveScreen(nav: NavController) {
 
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(if (trashMode) "Trash" else if (signedIn && email.isNotBlank()) email else "Google Drive", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            title = { Text(FileOps.ltr(if (trashMode) "Trash" else if (signedIn && email.isNotBlank()) email else "Google Drive"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             navigationIcon = {
                 IconButton({
                     if (trashMode) trashMode = false
@@ -233,7 +235,7 @@ fun DriveScreen(nav: NavController) {
                         DropdownMenu(accMenu, { accMenu = false }) {
                             accounts?.forEach { a ->
                                 DropdownMenuItem(
-                                    text = { Text(a.email, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    text = { Text(FileOps.ltr(a.email), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     leadingIcon = { Icon(if (a.email == email) LucideIcons.CheckCircle else LucideIcons.AccountCircle, null) },
                                     onClick = {
                                         accMenu = false
@@ -279,7 +281,7 @@ fun DriveScreen(nav: NavController) {
                 else -> {
                     busy?.let { b ->
                         Column(Modifier.fillMaxWidth().padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(b, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+                            Text(FileOps.ltr(b), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
                             val p = progress
                             if (p != null) LinearProgressIndicator(progress = { p.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                             else LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -287,7 +289,7 @@ fun DriveScreen(nav: NavController) {
                     }
                     if (status.isNotBlank()) {
                         Row(Modifier.fillMaxWidth().padding(16.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(status, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            Text(FileOps.ltr(status), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                             if (status.startsWith("Waiting") || status.startsWith("Finishing")) TextButton({ drive.cancelSignIn() }) { Text("Cancel") }
                         }
                     }
@@ -309,15 +311,17 @@ fun DriveScreen(nav: NavController) {
                         keyboardActions = KeyboardActions(onSearch = { if (search.isNotBlank()) { searching = true; load() } })
                     )
                     if (!searching) {
-                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            path.forEachIndexed { i, p ->
-                                if (i > 0) Text(" › ")
-                                TextButton({ while (path.size > i + 1) path.removeAt(path.size - 1) }) { Text(p.name, maxLines = 1) }
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                path.forEachIndexed { i, p ->
+                                    if (i > 0) Text(" › ")
+                                    TextButton({ while (path.size > i + 1) path.removeAt(path.size - 1) }) { Text(FileOps.ltr(p.name), maxLines = 1) }
+                                }
                             }
                         }
                     } else Text("Search results", Modifier.padding(16.dp, 8.dp), style = MaterialTheme.typography.labelLarge)
                     if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    error?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
+                    error?.let { Text(FileOps.ltr(it), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
                     LazyColumn(Modifier.weight(1f)) {
                         if (!loading && entries.isEmpty() && error == null) item { Text("This folder is empty.", Modifier.padding(16.dp)) }
                         items(entries, key = { it.id }, contentType = { "row" }) { f ->
@@ -325,11 +329,13 @@ fun DriveScreen(nav: NavController) {
                             ListItem(
                                 modifier = Modifier.clickable { if (f.isFolder) { searching = false; path.add(f) } else openWith(f) },
                                 leadingContent = { Icon(if (f.isFolder) LucideIcons.Folder else LucideIcons.InsertDriveFile, null) },
-                                headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                headlineContent = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 supportingContent = {
                                     Text(
-                                        (if (f.isFolder) "" else (if (f.isGoogleDoc) "Google document" else FileOps.formatSize(f.size)) + " • ") +
-                                            if (f.modified > 0) FileOps.ltr(SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(f.modified))) else "",
+                                        FileOps.ltr(
+                                            (if (f.isFolder) "" else (if (f.isGoogleDoc) "Google document" else FileOps.formatSize(f.size)) + " • ") +
+                                                if (f.modified > 0) SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(f.modified)) else ""
+                                        ),
                                         maxLines = 1
                                     )
                                 },
@@ -383,7 +389,7 @@ fun DriveScreen(nav: NavController) {
     }
     trashAsk?.let { f ->
         AlertDialog(
-            onDismissRequest = { trashAsk = null }, title = { Text("Move to Drive trash?") }, text = { Text(f.name) },
+            onDismissRequest = { trashAsk = null }, title = { Text("Move to Drive trash?") }, text = { Text(FileOps.ltr(f.name)) },
             confirmButton = {
                 TextButton({
                     trashAsk = null
@@ -396,7 +402,7 @@ fun DriveScreen(nav: NavController) {
     if (emptyAsk) {
         AlertDialog(
             onDismissRequest = { emptyAsk = false }, title = { Text("Empty the trash?") },
-            text = { Text(dev.mahmoud.matixfiles.data.files.FileOps.ltr("All ${trashItems.size} item(s) are deleted for good. This cannot be undone.")) },
+            text = { Text(FileOps.ltr("All ${FileOps.count(trashItems.size, "item")} are deleted for good. This cannot be undone.")) },
             confirmButton = {
                 TextButton({
                     emptyAsk = false
@@ -413,7 +419,7 @@ fun DriveScreen(nav: NavController) {
     }
     foreverAsk?.let { f ->
         AlertDialog(
-            onDismissRequest = { foreverAsk = null }, title = { Text("Delete forever?") }, text = { Text(f.name) },
+            onDismissRequest = { foreverAsk = null }, title = { Text("Delete forever?") }, text = { Text(FileOps.ltr(f.name)) },
             confirmButton = {
                 TextButton({
                     foreverAsk = null
@@ -427,7 +433,7 @@ fun DriveScreen(nav: NavController) {
         var text by remember(f.id) { mutableStateOf(original) }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            title = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             text = { OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 420.dp)) },
             confirmButton = {
                 TextButton({
@@ -474,7 +480,7 @@ private fun SignInCard(
         )
         val waiting = status.startsWith("Waiting") || status.startsWith("Finishing")
         Button(onSignIn, enabled = id.isNotBlank() && secret.isNotBlank() && !waiting, modifier = Modifier.fillMaxWidth()) { Text("Sign in with Google") }
-        if (status.isNotBlank()) Text(status, color = if (waiting) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
+        if (status.isNotBlank()) Text(FileOps.ltr(status), color = if (waiting) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
         if (waiting) OutlinedButton(onCancel, Modifier.fillMaxWidth()) { Text("Cancel") }
         Text(
             "Keep MATIX Files open in the recent apps while you sign in. The client secret and tokens are stored encrypted on this phone only.",
@@ -489,12 +495,12 @@ private fun StorageCard(st: DriveStorage) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (st.limit > 0) {
                 val free = (st.limit - st.used).coerceAtLeast(0L)
-                Text("${FileOps.formatSize(st.used)} used of ${FileOps.formatSize(st.limit)} · ${FileOps.formatSize(free)} free", style = MaterialTheme.typography.titleSmall)
+                Text(FileOps.ltr("${FileOps.formatSize(st.used)} used of ${FileOps.formatSize(st.limit)} · ${FileOps.formatSize(free)} free"), style = MaterialTheme.typography.titleSmall)
                 LinearProgressIndicator(progress = { (st.used.toFloat() / st.limit).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
             } else {
-                Text("${FileOps.formatSize(st.used)} used (unlimited storage)", style = MaterialTheme.typography.titleSmall)
+                Text(FileOps.ltr("${FileOps.formatSize(st.used)} used (unlimited storage)"), style = MaterialTheme.typography.titleSmall)
             }
-            if (st.trash > 0) Text("In trash: ${FileOps.formatSize(st.trash)}", style = MaterialTheme.typography.labelMedium)
+            if (st.trash > 0) Text(FileOps.ltr("In trash: ${FileOps.formatSize(st.trash)}"), style = MaterialTheme.typography.labelMedium)
             Text("Storage is shared with Gmail and Google Photos.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
         }
     }
@@ -507,22 +513,24 @@ private fun TrashList(
 ) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(dev.mahmoud.matixfiles.data.files.FileOps.ltr("${items.size} item(s) in the trash"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Text(FileOps.ltr("${FileOps.count(items.size, "item")} in the trash"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             Button(onEmpty, enabled = items.isNotEmpty()) { Icon(LucideIcons.DeleteForever, null); Spacer(Modifier.width(6.dp)); Text("Empty trash") }
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        error?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
+        error?.let { Text(FileOps.ltr(it), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
         LazyColumn(Modifier.weight(1f)) {
             if (!loading && items.isEmpty() && error == null) item { Text("The trash is empty.", Modifier.padding(16.dp)) }
             items(items, key = { it.id }, contentType = { "row" }) { f ->
                 var menu by remember { mutableStateOf(false) }
                 ListItem(
                     leadingContent = { Icon(if (f.isFolder) LucideIcons.Folder else LucideIcons.InsertDriveFile, null) },
-                    headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    headlineContent = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = {
                         Text(
-                            (if (f.isFolder) "Folder" else FileOps.formatSize(f.size)) +
-                                if (f.modified > 0) " • " + FileOps.ltr(SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(f.modified))) else "",
+                            FileOps.ltr(
+                                (if (f.isFolder) "Folder" else FileOps.formatSize(f.size)) +
+                                    if (f.modified > 0) " • " + SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(f.modified)) else ""
+                            ),
                             maxLines = 1
                         )
                     },

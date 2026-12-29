@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.navigation.NavController
 import dev.mahmoud.matixfiles.VaultXApp
+import dev.mahmoud.matixfiles.data.files.FileOps
 import kotlinx.coroutines.delay
 
 private fun fmt(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return dev.mahmoud.matixfiles.data.files.FileOps.ltr("%02d:%02d".format(java.util.Locale.US, s / 60, s % 60)) }
@@ -78,14 +79,14 @@ fun MusicScreen(nav: NavController) {
 
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ nav.popBackStack() }) { Icon(LucideIcons.ArrowBack, "Back", tint = white) }
-            Text("${mp.index + 1} of ${mp.playlist.size}", color = white, style = MaterialTheme.typography.titleMedium)
+            Text(FileOps.ltr("${mp.index + 1} of ${mp.playlist.size}"), color = white, style = MaterialTheme.typography.titleMedium)
         }
 
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(cur.name, color = white, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(FileOps.ltr(cur.name), color = white, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(20.dp))
             val range = maxOf(dur, 1L).toFloat()
             Slider(
@@ -95,8 +96,8 @@ fun MusicScreen(nav: NavController) {
                 valueRange = 0f..range
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(fmt(pos), color = white.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
-                Text(fmt(dur), color = white.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
+                Text(FileOps.ltr(fmt(pos)), color = white.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
+                Text(FileOps.ltr(fmt(dur)), color = white.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -140,7 +141,7 @@ fun MiniPlayer(nav: NavController) {
                 if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                 else Box(Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF0E8F76)), Alignment.Center) { Icon(LucideIcons.MusicNote, null, tint = Color.White) }
                 Spacer(Modifier.width(10.dp))
-                Text(cur.name, Modifier.weight(1f), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                Text(FileOps.ltr(cur.name), Modifier.weight(1f), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                 IconButton({ mp.toggle() }) { Icon(if (mp.isPlaying) LucideIcons.Pause else LucideIcons.PlayArrow, "Play/Pause", tint = Color.White) }
                 IconButton({ mp.stop() }) { Icon(LucideIcons.Stop, "Stop", tint = Color.White) }
             }

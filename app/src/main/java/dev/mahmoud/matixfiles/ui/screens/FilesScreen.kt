@@ -55,6 +55,7 @@ import coil.compose.AsyncImage
 import dev.mahmoud.matixfiles.data.files.FileKind
 import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.data.files.SortMode
+import dev.mahmoud.matixfiles.data.files.WhatsAppBackupProtection
 import dev.mahmoud.matixfiles.ui.MainViewModel
 import dev.mahmoud.matixfiles.ui.LocalPicker
 import dev.mahmoud.matixfiles.ui.PickerBar
@@ -171,11 +172,11 @@ fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = vi
             action.startsWith("path:") -> {
                 showRecents = false; searching = false; showDashboard = false
                 val dir = File(action.removePrefix("path:"))
-                if (dir.isDirectory) vm.go(dir) else vm.message = "Folder not found: ${dir.path}"
+                if (dir.isDirectory) vm.go(dir) else vm.message = FileOps.ltr("Folder not found: ${dir.path}")
             }
         }
     }
-    LaunchedEffect(vm.message) { vm.message?.let { snack.showSnackbar(it); vm.message = null } }
+    LaunchedEffect(vm.message) { vm.message?.let { snack.showSnackbar(FileOps.ltr(it)); vm.message = null } }
 
     // picker mode: hand the files back to the app that asked (Android/data files are copied to the cache first)
     fun pickNow(files: List<File>) {
@@ -243,9 +244,9 @@ fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = vi
                 // top bar
                 TopAppBar(
                     title = {
-                        if (vm.selected.isNotEmpty()) Text("${vm.selected.size} selected")
+                        if (vm.selected.isNotEmpty()) Text(FileOps.ltr("${vm.selected.size} selected"))
                         else if (searching) OutlinedTextField(vm.query, { vm.search(it) }, singleLine = true, placeholder = { Text("Search") }, modifier = Modifier.fillMaxWidth().focusRequester(searchFocus))
-                        else Text(cur.name.ifBlank { "Storage" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        else Text(FileOps.ltr(cur.name.ifBlank { "Storage" }), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                     navigationIcon = { IconButton({ vm.up() }) { Icon(LucideIcons.ArrowBack, "Back") } },
                     actions = {
@@ -311,7 +312,7 @@ fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = vi
             Column(Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = fabBottom), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (vm.clip.isNotEmpty()) {
                     SmallFloatingActionButton(onClick = { vm.clip = emptyList() }) { Icon(LucideIcons.Close, "Clear clipboard") }
-                    ExtendedFloatingActionButton(onClick = { vm.paste() }, icon = { Icon(LucideIcons.ContentPaste, null) }, text = { Text("Paste ${vm.clip.size}") })
+                    ExtendedFloatingActionButton(onClick = { vm.paste() }, icon = { Icon(LucideIcons.ContentPaste, null) }, text = { Text(FileOps.ltr("Paste ${vm.clip.size}")) })
                 }
                 Box {
                     FloatingActionButton(onClick = { menu = true }) { Icon(LucideIcons.Add, "New") }
@@ -342,7 +343,13 @@ fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = vi
                     onCut = { vm.copyOrCut(true) },
                     onDelete = { confirmDelete = true },
                     onShareLink = { main.shareDraft = sel.map { it.path }; vm.selected = emptySet(); nav.navigate("newlink") },
-                    onUpload = { uploadPick = sel },
+                    onUpload = {
+                        val usable = sel.filterNot { it.isFile && it.length() == 0L }
+                        if (usable.size != sel.size) {
+                            android.widget.Toast.makeText(ctx, "Empty file (0 bytes) cannot be uploaded", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        if (usable.isNotEmpty()) uploadPick = usable
+                    },
                     onCompress = { dialog = FileDialog.Compress },
                     onRename = { dialog = FileDialog.Rename(it) },
                     onInfo = { dialog = FileDialog.Info(it) },
@@ -405,16 +412,20 @@ fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = vi
     }
 
     if (confirmDelete) {
-        val sel = vm.selectedFiles()
-        DeleteDialog(
-            count = sel.size,
-            forcePermanent = sel.any { dev.mahmoud.matixfiles.data.files.PrivilegedAccess.shouldUse(it) },
-            onDismiss = { confirmDelete = false }
-        ) { permanent -> confirmDelete = false; vm.delete(permanent) }
+        val sel = vm.selectedFiles().filterNot { WhatsAppBackupProtection.isProtected(it) }
+        if (sel.isNotEmpty()) {
+            DeleteDialog(
+                count = sel.size,
+                forcePermanent = sel.any { dev.mahmoud.matixfiles.data.files.PrivilegedAccess.shouldUse(it) },
+                onDismiss = { confirmDelete = false }
+            ) { permanent -> confirmDelete = false; vm.delete(permanent) }
+        }
     }
 
     uploadPick?.let { picked ->
-        UploadTargetDialog(sl, picked.size, onDismiss = { uploadPick = null }) { chats -> vm.upload(picked, chats); uploadPick = null }
+        UploadTargetDialog(sl, picked.size, onDismiss = { uploadPick = null }) { chats, skipEnc ->
+            vm.upload(picked, chats, skipEnc); uploadPick = null
+        }
     }
 
     when (val d = dialog) {
@@ -423,7 +434,7 @@ fun FilesScreen(nav: NavController, main: MainViewModel, vm: FilesViewModel = vi
         FileDialog.NewFile -> InputDialog("New file (e.g. notes.txt)", "", { dialog = null }) { vm.newFile(it); dialog = null }
         FileDialog.Compress -> CompressDialog({ dialog = null }) { fmt, name -> vm.compress(fmt, name); dialog = null }
         is FileDialog.Info -> InfoDialog(d.f, { dialog = null }, onExtract = { vm.extract(d.f); dialog = null })
-        is FileDialog.Archive -> AlertDialog(onDismissRequest = { dialog = null }, title = { Text(d.f.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        is FileDialog.Archive -> AlertDialog(onDismissRequest = { dialog = null }, title = { Text(FileOps.ltr(d.f.name), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
                 Column {
                     if (d.f.extension.equals("zip", true)) TextButton({
@@ -478,10 +489,10 @@ private fun ManagePlacesDialog(vm: FilesViewModel, onDismiss: () -> Unit, onOpen
                     items(files, key = { "place" + it.path }, contentType = { "row" }) { f ->
                         ListItem(
                             modifier = Modifier.clickable {
-                                if (f.isDirectory) onOpen(f) else vm.message = "Not a folder: ${f.name}"
+                                if (f.isDirectory) onOpen(f) else vm.message = FileOps.ltr("Not a folder: ${f.name}")
                             },
-                            headlineContent = { Text(f.name.ifBlank { f.path }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text(f.path, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            headlineContent = { Text(FileOps.ltr(f.name.ifBlank { f.path }), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(FileOps.ltr(f.path), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             leadingContent = { Icon(if (f.isDirectory) LucideIcons.Folder else LucideIcons.Description, null) },
                             trailingContent = {
                                 IconButton({ vm.toggleFavorite(f) }) { Icon(LucideIcons.Delete, "Remove") }
@@ -490,7 +501,7 @@ private fun ManagePlacesDialog(vm: FilesViewModel, onDismiss: () -> Unit, onOpen
                     }
                 }
                 if (cur != null && files.none { it.path == cur.path }) {
-                    TextButton({ vm.toggleFavorite(cur) }) { Text("Save current folder (${cur.name.ifBlank { cur.path }})") }
+                    TextButton({ vm.toggleFavorite(cur) }) { Text(FileOps.ltr("Save current folder (${cur.name.ifBlank { cur.path }})")) }
                 }
             }
         },
@@ -588,17 +599,17 @@ private fun StorageCard(v: FileOps.Volume, onBrowse: () -> Unit, onCloud: () -> 
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                        Text(pct, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = heroFg)
+                        Text(FileOps.ltr(pct), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = heroFg)
                     }
                     Text("used", style = MaterialTheme.typography.labelSmall, color = heroFg.copy(alpha = 0.78f))
                 }
             }
             Spacer(Modifier.width(VxSpace.lg))
             Column(Modifier.weight(1f)) {
-                Text(v.name.uppercase(), style = VxOverline, color = heroFg.copy(alpha = 0.78f))
+                Text(FileOps.ltr(v.name.uppercase()), style = VxOverline, color = heroFg.copy(alpha = 0.78f))
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                    Text(FileOps.formatSize(v.total - v.free), style = MaterialTheme.typography.headlineMedium, color = heroFg, maxLines = 1)
-                    Text("${FileOps.formatSize(v.free)} free of ${FileOps.formatSize(v.total)}", style = MaterialTheme.typography.bodySmall, color = heroFg.copy(alpha = 0.82f), maxLines = 2)
+                    Text(FileOps.ltr(FileOps.formatSize(v.total - v.free)), style = MaterialTheme.typography.headlineMedium, color = heroFg, maxLines = 1)
+                    Text(FileOps.ltr("${FileOps.formatSize(v.free)} free of ${FileOps.formatSize(v.total)}"), style = MaterialTheme.typography.bodySmall, color = heroFg.copy(alpha = 0.82f), maxLines = 2)
                 }
             }
         }
@@ -616,12 +627,14 @@ private fun Breadcrumbs(cur: File, vm: FilesViewModel) {
     val parts = remember(cur) {
         val l = mutableListOf<File>(); var f: File? = cur
         while (f != null) { l.add(0, f); f = f.parent?.let { File(it) } }
-        l.takeLast(6)
+        l
     }
     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             items(parts) { f ->
-                TextButton({ vm.go(f) }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text((f.name.ifBlank { "/" }) + " ›", maxLines = 1) }
+                TextButton({ vm.go(f) }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Text(FileOps.ltr((f.name.ifBlank { "/" }) + if (f.path != cur.path) " ›" else ""), maxLines = 1)
+                }
             }
         }
     }
@@ -754,7 +767,7 @@ private fun FileNameText(
     style: androidx.compose.ui.text.TextStyle,
     color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified
 ) {
-    val display = remember(name) { breakableName(name) }
+    val display = remember(name) { FileOps.ltr(breakableName(name)) }
     val scale = remember(name) {
         val w = estimatedNameWidth(name)
         when {
@@ -767,7 +780,7 @@ private fun FileNameText(
         }
     }
     Text(
-        display,
+        FileOps.ltr(display),
         style = style.copy(
             fontSize = style.fontSize * scale,
             lineHeight = style.fontSize * (scale * 1.35f)
@@ -796,11 +809,12 @@ fun FileRow(f: File, selected: Boolean, selecting: Boolean, onClick: () -> Unit,
         )
     }
     val d = meta.first
+    val protectedWa = !f.isDirectory && WhatsAppBackupProtection.isProtected(f)
     ListItem(
         modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLong),
         headlineContent = { FileNameText(f.name, MaterialTheme.typography.bodyLarge) },
         supportingContent = {
-            Text(if (f.isDirectory) d else "${meta.second} • $d")
+            Text(FileOps.ltr((if (f.isDirectory) d else "${meta.second} • $d") + if (protectedWa) " • Protected" else ""))
         },
         leadingContent = { FileThumb(f, 44) },
         trailingContent = { if (selecting) Checkbox(selected, null) },
@@ -816,7 +830,10 @@ private fun GridCell(f: File, selected: Boolean, selecting: Boolean, onClick: ()
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         FileThumb(f, 84)
-        Text(f.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(FileOps.ltr(f.name), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (!f.isDirectory && WhatsAppBackupProtection.isProtected(f)) {
+            Text("Protected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }
 
@@ -839,7 +856,7 @@ fun InputDialog(title: String, initial: String, onDismiss: () -> Unit, selectBas
     }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(FileOps.ltr(title)) },
         text = { OutlinedTextField(t, { t = it }, singleLine = true, modifier = Modifier.focusRequester(focus)) },
         confirmButton = { TextButton({ if (t.text.isNotBlank()) onOk(t.text.trim()) }) { Text("OK") } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } })
@@ -872,13 +889,13 @@ internal fun CompressDialog(onDismiss: () -> Unit, onOk: (String, String) -> Uni
 internal fun InfoDialog(f: File, onDismiss: () -> Unit, onExtract: () -> Unit) {
     var size by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(f) { size = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FileOps.size(f) } }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(f.name) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(FileOps.ltr(f.name)) },
         text = {
             Column {
-                Text("Path: ${f.parent}")
-                Text("Size: ${size?.let { FileOps.formatSize(it) } ?: "calculating…"}")
-                Text("Modified: ${FileOps.ltr(dateFmt.format(Date(f.lastModified())))}")
-                Text("Type: ${if (f.isDirectory) "Folder" else FileOps.mime(f)}")
+                Text(FileOps.ltr("Path: ${f.parent}"))
+                Text(FileOps.ltr("Size: ${size?.let { FileOps.formatSize(it) } ?: "calculating…"}"))
+                Text(FileOps.ltr("Modified: ${dateFmt.format(Date(f.lastModified()))}"))
+                Text(FileOps.ltr("Type: ${if (f.isDirectory) "Folder" else FileOps.mime(f)}"))
             }
         },
         confirmButton = { if (FileOps.isArchive(f)) TextButton(onExtract) { Text("Extract here") } else TextButton(onDismiss) { Text("Close") } },
@@ -909,7 +926,7 @@ private fun QuickTile(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     ) {
         VxIconTile(icon = icon, tint = tint, size = 40.dp)
         Spacer(Modifier.height(8.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(FileOps.ltr(label), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -983,7 +1000,7 @@ private fun QuickAccess(vm: FilesViewModel, nav: NavController) {
     }
     deleting?.let { c ->
         AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Delete shortcut?") },
-            text = { Text(c.label) },
+            text = { Text(FileOps.ltr(c.label)) },
             confirmButton = { TextButton({ scope.launch { sl.settings.setShortcuts(stored - c.raw) }; deleting = null }) { Text("Delete") } },
             dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } })
     }
@@ -1006,7 +1023,7 @@ private fun AddShortcutDialog(root: File, onDismiss: () -> Unit, onOk: (type: St
                     FilterChip(type == "ext", { type = "ext" }, { Text("File types") })
                 }
                 if (type == "dir") {
-                    OutlinedButton({ picking = true }) { Text(folder?.path ?: "Choose folder") }
+                    OutlinedButton({ picking = true }) { Text(FileOps.ltr(folder?.path ?: "Choose folder")) }
                 } else {
                     OutlinedTextField(exts, { exts = it }, singleLine = true, label = { Text("Extensions, e.g. pdf, epub") })
                 }
@@ -1030,7 +1047,7 @@ fun FolderPickerDialog(start: File, root: File, onDismiss: () -> Unit, onPick: (
     val dirs = remember(cur) {
         cur.listFiles()?.filter { it.isDirectory && !it.name.startsWith(".") }?.sortedBy { it.name.lowercase() } ?: emptyList()
     }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(cur.path, style = MaterialTheme.typography.titleSmall, maxLines = 2) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(FileOps.ltr(cur.path), style = MaterialTheme.typography.titleSmall, maxLines = 2) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 if (cur != root) item {
@@ -1039,7 +1056,7 @@ fun FolderPickerDialog(start: File, root: File, onDismiss: () -> Unit, onPick: (
                 }
                 items(dirs, key = { it.path }, contentType = { "row" }) { d ->
                     ListItem(modifier = Modifier.clickable { cur = d },
-                        headlineContent = { Text(d.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        headlineContent = { Text(FileOps.ltr(d.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingContent = { Icon(LucideIcons.Folder, null) })
                 }
                 if (dirs.isEmpty()) item { Text("No sub-folders", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.outline) }
@@ -1166,20 +1183,22 @@ private fun DualPaneBrowser(
                 if (openDrawer != null) IconButton(onClick = openDrawer) { Icon(LucideIcons.Menu, "Menu") }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (vm.selected.isNotEmpty()) "${vm.selected.size} selected"
-                        else (activeDir?.path ?: "MATIX Files"),
+                        FileOps.ltr(
+                            if (vm.selected.isNotEmpty()) "${vm.selected.size} selected"
+                            else (activeDir?.path ?: "MATIX Files")
+                        ),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        buildString {
+                        FileOps.ltr(buildString {
                             append("Folders: ${activeItems.count { it.isDirectory }}  ")
                             append("Files: ${activeItems.count { !it.isDirectory }}")
                             volume?.let {
                                 append("  Disk: ${FileOps.formatSize(it.total - it.free)}/${FileOps.formatSize(it.total)}")
                             }
                             if (filterExts.isNotEmpty()) append("  Filter: ${filterExts.joinToString(",")}")
-                        },
+                        }),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1203,11 +1222,13 @@ private fun DualPaneBrowser(
                             leadingIcon = { Icon(LucideIcons.SelectAll, null) },
                             onClick = {
                                 overflow = false
-                                vm.selected = filtered(activeItems).map { it.path }.toSet()
+                                vm.selected = filtered(activeItems)
+                                    .filterNot { WhatsAppBackupProtection.isProtected(it) }
+                                    .map { it.path }.toSet()
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(if (filterExts.isEmpty()) "Filter" else "Filter (${filterExts.joinToString(",")})") },
+                            text = { Text(if (filterExts.isEmpty()) "Filter" else FileOps.ltr("Filter (${filterExts.joinToString(",")})")) },
                             leadingIcon = { Icon(LucideIcons.FilterList, null) },
                             onClick = { overflow = false; filterDialog = true }
                         )
@@ -1234,7 +1255,7 @@ private fun DualPaneBrowser(
                                 onClick = {
                                     overflow = false
                                     vm.toggleFavorite(activeDir)
-                                    vm.message = if (bookmarked) "Bookmark removed" else "Bookmarked ${activeDir.path}"
+                                    vm.message = if (bookmarked) "Bookmark removed" else FileOps.ltr("Bookmarked ${activeDir.path}")
                                 }
                             )
                         }
@@ -1341,7 +1362,7 @@ private fun DualPaneBrowser(
                     Modifier.weight(1f)
                 ) {
                     Icon(LucideIcons.ContentPaste, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp)); Text("Paste ${vm.clip.size} here", maxLines = 1)
+                    Spacer(Modifier.width(6.dp)); Text(FileOps.ltr("Paste ${vm.clip.size} here"), maxLines = 1)
                 }
                 OutlinedButton({ vm.clip = emptyList() }) { Text("Clear") }
             }
@@ -1462,7 +1483,7 @@ private fun DualPane(
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
             Text(
-                dir?.path ?: "…",
+                FileOps.ltr(dir?.path ?: "…"),
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = 11.sp,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
@@ -1544,11 +1565,11 @@ private fun DualRow(f: File, label: String, selected: Boolean, selecting: Boolea
             // only reads as if it belonged to the entry above it.
             if (!isUp) Text(
                 remember(f.path, symlink) {
-                    buildString {
-                        append(FileOps.ltr(dualDateFmt.format(Date(f.lastModified()))))
-                        if (!f.isDirectory) append("  ").append(FileOps.formatSize(f.length()))
+                    FileOps.ltr(buildString {
+                        append(dualDateFmt.format(Date(f.lastModified())))
+                        if (!f.isDirectory) append("  ").append(FileOps.formatSize(f.length()).replace("\u200E", ""))
                         if (symlink) append("  \u2022 Link")
-                    }
+                    })
                 },
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 13.sp),
                 color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
@@ -1651,12 +1672,12 @@ internal fun ApkInfoDialog(
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            info?.label ?: file.nameWithoutExtension,
+                            FileOps.ltr(info?.label ?: file.nameWithoutExtension),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             maxLines = 2, overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            info?.versionName?.ifBlank { null } ?: "Reading APK…",
+                            FileOps.ltr(info?.versionName?.ifBlank { null } ?: "Reading APK…"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1716,7 +1737,7 @@ internal fun SplitOpenDialog(
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    "${file.name} · ${FileOps.formatSize(file.length())}",
+                    FileOps.ltr("${file.name} · ${FileOps.formatSize(file.length())}"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -1725,10 +1746,10 @@ internal fun SplitOpenDialog(
                 when {
                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator()
-                        Text(progress!!, Modifier.padding(start = 16.dp))
+                        Text(FileOps.ltr(progress!!), Modifier.padding(start = 16.dp))
                     }
                     result != null -> {
-                        Text(result!!, style = MaterialTheme.typography.bodyMedium)
+                        Text(FileOps.ltr(result!!), style = MaterialTheme.typography.bodyMedium)
                         Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.End) {
                             TextButton(onDismiss) { Text("Done") }
                         }
@@ -1736,7 +1757,7 @@ internal fun SplitOpenDialog(
                     else -> {
                         error?.let {
                             Text(
-                                it, color = MaterialTheme.colorScheme.error,
+                                FileOps.ltr(it), color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(bottom = 10.dp)
                             )
@@ -1783,15 +1804,15 @@ internal fun PrivilegedInstallDialog(file: File, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = { if (progress == null) onDismiss() },
-        title = { Text("Install ${file.name}", maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        title = { Text(FileOps.ltr("Install ${file.name}"), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             when {
                 progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator()
-                    Text(progress!!, Modifier.padding(start = 16.dp))
+                    Text(FileOps.ltr(progress!!), Modifier.padding(start = 16.dp))
                 }
-                error != null -> Text(error!!, color = MaterialTheme.colorScheme.error)
-                else -> Text(result ?: "Done")
+                error != null -> Text(FileOps.ltr(error!!), color = MaterialTheme.colorScheme.error)
+                else -> Text(FileOps.ltr(result ?: "Done"))
             }
         },
         confirmButton = {
@@ -1809,7 +1830,7 @@ private fun ApkFunctionRow(label: String, icon: androidx.compose.ui.graphics.vec
     ) {
         Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(16.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(FileOps.ltr(label), style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -1817,12 +1838,12 @@ private fun ApkFunctionRow(label: String, icon: androidx.compose.ui.graphics.vec
 private fun ApkInfoRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(
-            label,
+            FileOps.ltr(label),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
             modifier = Modifier.width(128.dp)
         )
         Text(
-            value,
+            FileOps.ltr(value),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
@@ -1839,6 +1860,6 @@ private fun SplitChoiceRow(label: String, action: () -> Unit) {
     ) {
         RadioButton(false, null)
         Spacer(Modifier.width(14.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(FileOps.ltr(label), style = MaterialTheme.typography.bodyLarge)
     }
 }

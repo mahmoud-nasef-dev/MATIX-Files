@@ -50,16 +50,16 @@ internal fun MergeApkDialog(bundle: File, onDismiss: () -> Unit) {
                 when {
                     result != null -> {
                         val r = result!!
-                        Text("Merged APK ready: ${r.file.name}")
+                        Text(FileOps.ltr("Merged APK ready: ${r.file.name}"))
                         Text(
-                            "Saved in Download/VaultX_APKs · ${FileOps.formatSize(r.file.length())} · " +
-                                "${r.mergedModules} APKs merged" +
+                            FileOps.ltr("Saved in Download/VaultX_APKs · ${FileOps.formatSize(r.file.length())} · " +
+                                "${FileOps.count(r.mergedModules, "APK", "APKs")} merged" +
                                 (if (r.skipped.isNotEmpty()) "\nSkipped: ${r.skipped.joinToString()}" else "") +
-                                (if (r.obbIgnored > 0) "\nNote: ${r.obbIgnored} .obb file(s) inside the bundle were not included; " +
+                                (if (r.obbIgnored > 0) "\nNote: ${FileOps.count(r.obbIgnored, ".obb file")} inside the bundle were not included; " +
                                     "the app may need them separately." else "") +
                                 "\n\nIt is signed with the MATIX Files key, so it installs as a new app — " +
                                 "not as an update over the original. Some apps check their signature or " +
-                                "Play Integrity and may refuse to run merged.",
+                                "Play Integrity and may refuse to run merged."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 8.dp)
@@ -67,11 +67,11 @@ internal fun MergeApkDialog(bundle: File, onDismiss: () -> Unit) {
                     }
                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator()
-                        Text(progress!!, Modifier.padding(start = 16.dp))
+                        Text(FileOps.ltr(progress!!), Modifier.padding(start = 16.dp))
                     }
                     else -> {
                         Text(
-                            "${bundle.name} · ${FileOps.formatSize(bundle.length())}",
+                            FileOps.ltr("${bundle.name} · ${FileOps.formatSize(bundle.length())}"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -87,7 +87,7 @@ internal fun MergeApkDialog(bundle: File, onDismiss: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         error?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+                            Text(FileOps.ltr(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
                         }
                     }
                 }

@@ -87,7 +87,7 @@ fun ApkManagerScreen(nav: NavController) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { installed = ApkManager.listInstalled(ctx) } }
     LaunchedEffect(tab) { if (tab == 1 && files == null) files = ApkManager.scanApkFiles(ctx) }
 
-    fun say(msg: String) { scope.launch { snack.showSnackbar(msg) } }
+    fun say(msg: String) { scope.launch { snack.showSnackbar(FileOps.ltr(msg)) } }
 
     val q = query.trim()
     val apps = installed.orEmpty()
@@ -123,7 +123,7 @@ fun ApkManagerScreen(nav: NavController) {
                         IconButton({ sortMenu = true }) { Icon(LucideIcons.Sort, "Sort") }
                         DropdownMenu(sortMenu, { sortMenu = false }) {
                             listOf("name" to "Name", "size" to "Size", "date" to if (tab == 0) "Install date" else "Modified").forEach { (k, label) ->
-                                DropdownMenuItem(text = { Text(if (sort == k) "✓ $label" else label) }, onClick = { sort = k; sortMenu = false })
+                                DropdownMenuItem(text = { Text(FileOps.ltr(if (sort == k) "✓ $label" else label)) }, onClick = { sort = k; sortMenu = false })
                             }
                         }
                     }
@@ -134,8 +134,8 @@ fun ApkManagerScreen(nav: NavController) {
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             TabRow(tab) {
-                Tab(tab == 0, { tab = 0 }, text = { Text("Installed (${apps.size})") })
-                Tab(tab == 1, { tab = 1 }, text = { Text("APK files" + if (files != null) " (${apks.size})" else "") })
+                Tab(tab == 0, { tab = 0 }, text = { Text(FileOps.ltr("Installed (${apps.size})")) })
+                Tab(tab == 1, { tab = 1 }, text = { Text(FileOps.ltr("APK files" + if (files != null) " (${apks.size})" else "")) })
             }
             if (tab == 0) Row(
                 Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -146,12 +146,12 @@ fun ApkManagerScreen(nav: NavController) {
                 FilterChip(selectMode, {
                     selectMode = !selectMode
                     if (!selectMode) selected = emptySet()
-                }, label = { Text(if (selectMode) "Selecting (${selected.size})" else "Select") })
+                }, label = { Text(if (selectMode) FileOps.ltr("Selecting (${selected.size})") else "Select") })
                 if (selectMode && selected.isNotEmpty()) {
                     TextButton(onClick = {
                         val chosen = apps.filter { it.pkg in selected }
                         privAction = PrivAction(
-                            "Uninstall ${chosen.size} apps?",
+                            if (chosen.size == 1) "Uninstall 1 app?" else FileOps.ltr("Uninstall ${chosen.size} apps?"),
                             "These apps and their data will be removed through Shizuku (or Root), " +
                                 "without one-by-one system prompts:\n\n" +
                                 chosen.joinToString("\n") { "• ${it.label} (${it.pkg})" } +
@@ -187,11 +187,11 @@ fun ApkManagerScreen(nav: NavController) {
                                         AppIcon(a.pkg) { ApkManager.iconOf(ctx, a.pkg) }
                                     }
                                 },
-                                headlineContent = { Text(a.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                headlineContent = { Text(FileOps.ltr(a.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 supportingContent = {
                                     Text(
-                                        "v${a.versionName.ifBlank { "?" }} (${a.versionCode}) · ${FileOps.formatSize(a.size)}${if (a.split) " · split" else ""}${if (!a.enabled) " · FROZEN" else ""}\n" +
-                                            "Installed ${FileOps.ltr(dateFmt.format(Date(a.installTime)))}\n${a.pkg}",
+                                        FileOps.ltr("v${a.versionName.ifBlank { "?" }} (${a.versionCode}) · ${FileOps.formatSize(a.size)}${if (a.split) " · split" else ""}${if (!a.enabled) " · FROZEN" else ""}\n" +
+                                            "Installed ${dateFmt.format(Date(a.installTime))}\n${a.pkg}"),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 },
@@ -281,13 +281,13 @@ fun ApkManagerScreen(nav: NavController) {
                             ListItem(
                                 modifier = if (a.bundle) Modifier.clickable { bundleTarget = a.file } else Modifier,
                                 leadingContent = { AppIcon(a.file.path) { ApkManager.iconOfFile(ctx, a.file) } },
-                                headlineContent = { Text(a.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                headlineContent = { Text(FileOps.ltr(a.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 supportingContent = {
                                     Text(
-                                        (if (a.bundle) "Split bundle (.${a.file.extension.lowercase()}) · " else "") +
+                                        FileOps.ltr((if (a.bundle) "Split bundle (.${a.file.extension.lowercase()}) · " else "") +
                                             (if (a.pkg != null) "v${a.versionName.ifBlank { "?" }} (${a.versionCode}) · " else if (a.bundle) "" else "Unreadable APK · ") +
-                                            "${FileOps.formatSize(a.size)} · ${FileOps.ltr(dateFmt.format(Date(a.modified)))}\n" +
-                                            (a.installedVersion?.let { "Installed: v$it\n" } ?: "") + a.file.parent,
+                                            "${FileOps.formatSize(a.size)} · ${dateFmt.format(Date(a.modified))}\n" +
+                                            (a.installedVersion?.let { "Installed: v$it\n" } ?: "") + a.file.parent),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 },
@@ -358,11 +358,11 @@ fun ApkManagerScreen(nav: NavController) {
             .sortedByDescending { it.versionCode }
         AlertDialog(
             onDismissRequest = { downgradePickFor = null },
-            title = { Text("Downgrade ${app.label}") },
+            title = { Text(FileOps.ltr("Downgrade ${app.label}")) },
             text = {
                 Column {
                     Text(
-                        "Installed: v${app.versionName.ifBlank { "?" }} (${app.versionCode})",
+                        FileOps.ltr("Installed: v${app.versionName.ifBlank { "?" }} (${app.versionCode})"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -373,7 +373,7 @@ fun ApkManagerScreen(nav: NavController) {
                             Text("Looking for APK files…", Modifier.padding(start = 16.dp))
                         }
                         matching.isEmpty() -> Text(
-                            "No APK file for ${app.pkg} was found on the storage. " +
+                            FileOps.ltr("No APK file for ${app.pkg} was found on the storage. ") +
                                 "Put the older APK somewhere on the phone (for example Download), then try again.",
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -381,12 +381,12 @@ fun ApkManagerScreen(nav: NavController) {
                             items(matching, key = { it.file.path }, contentType = { "row" }) { a ->
                                 ListItem(
                                     headlineContent = {
-                                        Text("v${a.versionName.ifBlank { "?" }} (${a.versionCode})" +
-                                            if (a.versionCode < app.versionCode) "  ·  older" else "",
+                                        Text(FileOps.ltr("v${a.versionName.ifBlank { "?" }} (${a.versionCode})" +
+                                            if (a.versionCode < app.versionCode) "  ·  older" else ""),
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     },
                                     supportingContent = {
-                                        Text("${FileOps.formatSize(a.size)} · ${a.file.path}",
+                                        Text(FileOps.ltr("${FileOps.formatSize(a.size)} · ${a.file.path}"),
                                             style = MaterialTheme.typography.bodySmall,
                                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     },
@@ -431,7 +431,7 @@ fun ApkManagerScreen(nav: NavController) {
     confirmUninstall?.let { a ->
         AlertDialog(
             onDismissRequest = { confirmUninstall = null },
-            title = { Text("Uninstall ${a.label}?") },
+            title = { Text(FileOps.ltr("Uninstall ${a.label}?")) },
             text = { Text("Android will ask you to confirm. The app and its data are removed from this phone.") },
             confirmButton = { TextButton({ confirmUninstall = null; ApkManager.uninstall(ctx, a.pkg) }) { Text("Uninstall") } },
             dismissButton = { TextButton({ confirmUninstall = null }) { Text("Cancel") } }

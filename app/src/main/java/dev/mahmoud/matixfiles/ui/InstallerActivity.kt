@@ -237,7 +237,7 @@ private fun InstallerScreen(uri: Uri, onClose: () -> Unit) {
         Spacer(Modifier.height(24.dp))
 
         when {
-            loadError != null -> Text(loadError!!, color = MaterialTheme.colorScheme.error)
+            loadError != null -> Text(FileOps.ltr(loadError!!), color = MaterialTheme.colorScheme.error)
             f == null || i == null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator()
                 Spacer(Modifier.height(12.dp))
@@ -254,9 +254,9 @@ private fun InstallerScreen(uri: Uri, onClose: () -> Unit) {
                 else Icon(Icons.Rounded.Android, null, Modifier.size(88.dp),
                     tint = MaterialTheme.colorScheme.outline)
                 Spacer(Modifier.height(16.dp))
-                Text(i.label, style = MaterialTheme.typography.titleLarge)
+                Text(FileOps.ltr(i.label), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    (i.pkg ?: f.name) +
+                    FileOps.ltr((i.pkg ?: f.name) +
                         "\nv${i.versionName.ifBlank { "?" }} (${i.versionCode}) · ${FileOps.formatSize(i.size)}" +
                         (if (i.bundle) " · split bundle (.${f.extension.lowercase()})" else "") +
                         when {
@@ -265,7 +265,7 @@ private fun InstallerScreen(uri: Uri, onClose: () -> Unit) {
                             i.versionCode == installedCode -> "\nInstalled: same version (reinstall)"
                             else -> "\nInstalled: v${installedName ?: "?"} ($installedCode) — update available"
                         } +
-                        "\n${f.name}",
+                        "\n${f.name}"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -283,17 +283,17 @@ private fun InstallerScreen(uri: Uri, onClose: () -> Unit) {
 
                 when {
                     result != null -> {
-                        Text(result!!)
+                        Text(FileOps.ltr(result!!))
                         Spacer(Modifier.height(16.dp))
                         Button(onClick = onClose, Modifier.fillMaxWidth()) { Text("Done") }
                     }
                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator()
-                        Text(progress!!, Modifier.padding(start = 16.dp))
+                        Text(FileOps.ltr(progress!!), Modifier.padding(start = 16.dp))
                     }
                     else -> {
                         error?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error,
+                            Text(FileOps.ltr(it), color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.heightIn(max = 220.dp)
                                     .verticalScroll(rememberScrollState()))

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.data.files.PrivilegedAccess
+import dev.mahmoud.matixfiles.data.files.WhatsAppBackupProtection
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
@@ -61,13 +63,22 @@ internal class SelectionCallbacks(
 @Composable
 internal fun SelectionActionBar(sel: List<File>, cb: SelectionCallbacks, modifier: Modifier = Modifier) {
     val single = sel.singleOrNull()
+    val hasProtected = sel.any { WhatsAppBackupProtection.isProtected(it) }
     var more by remember { mutableStateOf(false) }
     Surface(modifier, shape = RoundedCornerShape(28.dp), tonalElevation = 6.dp, shadowElevation = 8.dp) {
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             cb.onPaste?.let { paste -> IconButton(paste) { Icon(LucideIcons.ContentPaste, "Paste into selected folders") } }
             IconButton(cb.onCopy) { Icon(LucideIcons.ContentCopy, "Copy") }
             IconButton(cb.onCut) { Icon(LucideIcons.ContentCut, "Cut") }
-            IconButton(cb.onDelete) { Icon(LucideIcons.Delete, "Delete") }
+            if (hasProtected) {
+                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(LucideIcons.Lock, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Protected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            } else {
+                IconButton(cb.onDelete) { Icon(LucideIcons.Delete, "Delete") }
+            }
             IconButton(cb.onShareLink) { Icon(LucideIcons.Share, "Share link") }
             IconButton(cb.onUpload) { Icon(LucideIcons.CloudUpload, "Upload to Telegram") }
             Box {
@@ -139,7 +150,7 @@ internal fun DeleteDialog(count: Int, forcePermanent: Boolean, onDismiss: () -> 
     var permanent by remember { mutableStateOf(forcePermanent) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (count == 1) "Delete 1 item?" else "Delete $count items?") },
+        title = { Text(FileOps.ltr(if (count == 1) "Delete 1 item?" else "Delete $count items?")) },
         text = {
             Column {
                 Text(if (permanent) "They will be deleted for good. They cannot be restored." else "They will be moved to the recycle bin.")

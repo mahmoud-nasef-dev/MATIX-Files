@@ -5,6 +5,7 @@ package dev.mahmoud.matixfiles.ui.screens
 import dev.mahmoud.matixfiles.ui.icons.LucideIcons
 
 import dev.mahmoud.matixfiles.ui.components.VxSwitch
+import dev.mahmoud.matixfiles.data.files.FileOps
 
 import android.content.Intent
 import android.net.Uri
@@ -66,7 +67,7 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
             contentAlignment = Alignment.Center
         ) { Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp)) }
         Spacer(Modifier.width(12.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text(FileOps.ltr(title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     }
     dev.mahmoud.matixfiles.ui.components.VxCard(Modifier.fillMaxWidth()) { Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
 }
@@ -95,7 +96,7 @@ private fun sectionIcon(title: String): Pair<androidx.compose.ui.graphics.vector
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(FileOps.ltr(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         VxSwitch(checked, onChange)
     }
 }
@@ -208,10 +209,10 @@ fun SettingsScreen(nav: NavController) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (targets.size > 1) "Upload channels (${targets.size})" else "Upload destination", style = MaterialTheme.typography.labelMedium)
+                    Text(if (targets.size > 1) FileOps.ltr("Upload channels (${targets.size})") else "Upload destination", style = MaterialTheme.typography.labelMedium)
                     Text(
-                        if (targets.isNotEmpty()) targets.joinToString(", ") { it.title }
-                        else chatName.ifBlank { if (chat.isBlank()) "Saved Messages / not chosen" else chat },
+                        FileOps.ltr(if (targets.isNotEmpty()) targets.joinToString(", ") { it.title }
+                        else chatName.ifBlank { if (chat.isBlank()) "Saved Messages / not chosen" else chat }),
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
@@ -227,8 +228,8 @@ fun SettingsScreen(nav: NavController) {
                 Button({
                     scope.launch {
                         s.setTgToken(token); s.setTgChat(chat); s.setTgBase(base)
-                        sl.telegram.getMe().fold({ Toast.makeText(ctx, "Saved. Bot: @$it", Toast.LENGTH_LONG).show() },
-                            { Toast.makeText(ctx, "Saved, but: ${it.message}", Toast.LENGTH_LONG).show() })
+                        sl.telegram.getMe().fold({ Toast.makeText(ctx, FileOps.ltr("Saved. Bot: @$it"), Toast.LENGTH_LONG).show() },
+                            { Toast.makeText(ctx, FileOps.ltr("Saved, but: ${it.message}"), Toast.LENGTH_LONG).show() })
                     }
                 }) { Text("Save & test") }
             } else {
@@ -240,14 +241,14 @@ fun SettingsScreen(nav: NavController) {
                     Button({ scope.launch { s.setTdApiId(tdId); s.setTdApiHash(tdHash); s.setTgChat(chat); sl.td.start() } }) { Text("Save & start login") }
                     if (tdStep == dev.mahmoud.matixfiles.data.telegram.TdlibClient.Step.READY) OutlinedButton({ sl.td.logout() }) { Text("Log out") }
                 }
-                Text("Status: ${tdStep.name.lowercase().replace('_', ' ')}", style = MaterialTheme.typography.bodySmall)
+                Text(FileOps.ltr("Status: ${tdStep.name.lowercase().replace('_', ' ')}"), style = MaterialTheme.typography.bodySmall)
                 when (tdStep) {
                     dev.mahmoud.matixfiles.data.telegram.TdlibClient.Step.WAIT_PHONE -> {
                         OutlinedTextField(phone, { phone = it }, label = { Text("Phone (+8801…)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         Button({ sl.td.submitPhone(phone) }) { Text("Send code") }
                     }
                     dev.mahmoud.matixfiles.data.telegram.TdlibClient.Step.WAIT_CODE -> {
-                        if (codeHint.isNotBlank()) Text(codeHint, style = MaterialTheme.typography.bodySmall)
+                        if (codeHint.isNotBlank()) Text(FileOps.ltr(codeHint), style = MaterialTheme.typography.bodySmall)
                         OutlinedTextField(code, { code = it.filter(Char::isDigit) }, label = { Text("Login code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button({ sl.td.submitCode(code) }) { Text("Confirm code") }
@@ -260,7 +261,7 @@ fun SettingsScreen(nav: NavController) {
                     }
                     else -> {}
                 }
-                tdErr?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                tdErr?.let { Text(FileOps.ltr(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         }
 
@@ -294,7 +295,7 @@ fun SettingsScreen(nav: NavController) {
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth()
             )
             if (domainCfg != null) {
-                Text("DNS record to add: CNAME  *  →  ${domainCfg.cnameTarget}  (proxied)", style = MaterialTheme.typography.bodySmall)
+                Text(FileOps.ltr("DNS record to add: CNAME  *  →  ${domainCfg.cnameTarget}  (proxied)"), style = MaterialTheme.typography.bodySmall)
             } else if (domainText.isNotBlank() || cfTokenText.isNotBlank()) {
                 Text("Fill in a valid domain, the tunnel token and the API token.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
@@ -312,7 +313,7 @@ fun SettingsScreen(nav: NavController) {
                     if (cfg == null) { Toast.makeText(ctx, "Fill in the domain and both tokens first", Toast.LENGTH_LONG).show() }
                     else scope.launch {
                         val r = runCatching { dev.mahmoud.matixfiles.share.CloudflareApi.tunnelInfo(okhttp3.OkHttpClient(), cfg) }
-                        Toast.makeText(ctx, r.fold({ "Tunnel found: $it" }, { "Check failed: ${it.message}" }), Toast.LENGTH_LONG).show()
+                        Toast.makeText(ctx, r.fold({ FileOps.ltr("Tunnel found: $it") }, { FileOps.ltr("Check failed: ${it.message}") }), Toast.LENGTH_LONG).show()
                     }
                 }) { Text("Test") }
                 if (savedDomain.isNotBlank()) {
@@ -352,10 +353,10 @@ fun SettingsScreen(nav: NavController) {
                 val fs = targetFolders.filter { it.chatId == t.chatId }.map { it.path }
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(t.title, style = MaterialTheme.typography.titleSmall)
+                        Text(FileOps.ltr(t.title), style = MaterialTheme.typography.titleSmall)
                         fs.forEach { f ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(f, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                Text(FileOps.ltr(f), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                                 IconButton({ scope.launch { sl.db.targetDao().removeFolder(t.chatId, f); reschedule() } }) { Icon(LucideIcons.Close, "Remove") }
                             }
                         }
@@ -459,7 +460,7 @@ fun SettingsScreen(nav: NavController) {
                     }
                 }, { Text("Shizuku") })
             }
-            Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(FileOps.ltr(status), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton({ privTick++ }) { Text("Check again") }
                 if (priv == "shizuku") {
@@ -513,7 +514,7 @@ fun SettingsScreen(nav: NavController) {
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        "Version $versionName",
+                        FileOps.ltr("Version $versionName"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -524,7 +525,7 @@ fun SettingsScreen(nav: NavController) {
                 Modifier.fillMaxWidth()
             ) {
                 Text(
-                    "https://github.com/mahmoud-nasef-dev/MATIX-Files",
+                    FileOps.ltr("https://github.com/mahmoud-nasef-dev/MATIX-Files"),
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1
                 )
@@ -575,7 +576,7 @@ private fun FloodDelayPicker(current: String, onApply: (String) -> Unit) {
             ) { Text("Set") }
         }
         Text(
-            "Now: ${dev.mahmoud.matixfiles.work.Intervals.describeSeconds(current)}",
+            FileOps.ltr("Now: ${dev.mahmoud.matixfiles.work.Intervals.describeSeconds(current)}"),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.outline
         )

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.mahmoud.matixfiles.data.files.FileOps
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -213,7 +214,7 @@ fun CrashReportDialog() {
             Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
                 Text("Tap Copy and send this to the developer:", style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
-                Text(text, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                Text(FileOps.ltr(text), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
             }
         },
         confirmButton = {

@@ -167,7 +167,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
             val enc = dev.mahmoud.matixfiles.security.VxCrypt.isEncryptedName(rawName)
             val target = File(dir, if (enc) dev.mahmoud.matixfiles.security.VxCrypt.plainName(rawName).ifBlank { "file" } else rawName)
             val expected = if (enc) dev.mahmoud.matixfiles.security.VxCrypt.plainSize(u.fileSize) else u.fileSize
-            Toast.makeText(ctx, "Downloading ${u.fileName}…", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, FileOps.ltr("Downloading ${u.fileName}…"), Toast.LENGTH_SHORT).show()
             val r: Result<Unit> = if (target.exists() && target.length() == expected && expected > 0) Result.success(Unit)
             else if (!enc) sl.telegram.download(u.fileId, target.also { it.delete() }).map { }
             else {
@@ -184,7 +184,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                 }
             }
             r.onSuccess { openWithChooser(ctx, target) }
-                .onFailure { Toast.makeText(ctx, "Failed: ${it.message}", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(ctx, FileOps.ltr("Failed: ${it.message}"), Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -193,7 +193,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
             sl.telegram.resend(u.chatId, u.messageId, u.fileId).onSuccess { sent ->
                 sl.db.tgDao().insert(u.copy(id = 0, chatId = sent.chatId, messageId = sent.messageId, uploadedAt = System.currentTimeMillis()))
                 Toast.makeText(ctx, "Sent again", Toast.LENGTH_SHORT).show()
-            }.onFailure { Toast.makeText(ctx, "Resend failed: ${it.message}", Toast.LENGTH_LONG).show() }
+            }.onFailure { Toast.makeText(ctx, FileOps.ltr("Resend failed: ${it.message}"), Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -206,7 +206,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                 dev.mahmoud.matixfiles.ui.Feedback.delete(ctx)
                 Toast.makeText(ctx, "Deleted from Telegram", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(ctx, "Delete failed: ${errors.firstOrNull() ?: "unknown error"}", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, FileOps.ltr("Delete failed: ${errors.firstOrNull() ?: "unknown error"}"), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -224,9 +224,9 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
             Toast.makeText(
                 ctx,
                 when {
-                    errors.isEmpty() -> "Deleted ${done.size} file(s) from Telegram"
-                    done.isEmpty() -> "Delete failed: ${errors.first()}"
-                    else -> "Deleted ${done.size} file(s); ${errors.size} failed: ${errors.first()}"
+                    errors.isEmpty() -> FileOps.ltr("Deleted ${FileOps.count(done.size, "file")} from Telegram")
+                    done.isEmpty() -> FileOps.ltr("Delete failed: ${errors.first()}")
+                    else -> FileOps.ltr("Deleted ${FileOps.count(done.size, "file")}; ${FileOps.count(errors.size, "failed", "failed")}: ${errors.first()}")
                 },
                 Toast.LENGTH_LONG
             ).show()
@@ -240,7 +240,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
             sl.telegram.editCaption(u.chatId, u.messageId, text).onSuccess {
                 sl.db.tgDao().rename(u.id, name, folder)
                 Toast.makeText(ctx, "Caption updated", Toast.LENGTH_SHORT).show()
-            }.onFailure { Toast.makeText(ctx, "Edit failed: ${it.message}", Toast.LENGTH_LONG).show() }
+            }.onFailure { Toast.makeText(ctx, FileOps.ltr("Edit failed: ${it.message}"), Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -257,16 +257,16 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                 tone = if (status.startsWith("Connected")) VxTone.Success else if (status.startsWith("Not connected")) VxTone.Warning else VxTone.Info
             )
         }
-        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = VxSpace.screen))
+        Text(FileOps.ltr(status), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = VxSpace.screen))
         if (status.startsWith("Not connected")) TextButton({ nav.navigate("settings") }, Modifier.padding(horizontal = 8.dp)) { Text("Open Telegram settings") }
         Card(Modifier.fillMaxWidth().padding(16.dp, 8.dp)) {
           Column {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (targets.size > 1) "Upload channels (${targets.size})" else "Upload destination", style = MaterialTheme.typography.labelMedium)
+                    Text(if (targets.size > 1) FileOps.ltr("Upload channels (${targets.size})") else "Upload destination", style = MaterialTheme.typography.labelMedium)
                     Text(
-                        if (targets.isNotEmpty()) targets.joinToString(", ") { it.title }
-                        else chatName.ifBlank { if (chatId.isBlank()) "Saved Messages / not chosen" else chatId },
+                        FileOps.ltr(if (targets.isNotEmpty()) targets.joinToString(", ") { it.title }
+                        else chatName.ifBlank { if (chatId.isBlank()) "Saved Messages / not chosen" else chatId }),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
@@ -307,13 +307,13 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(LucideIcons.Campaign, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(6.dp))
-                        Text(t.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(FileOps.ltr(t.title), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            if (fs.isEmpty()) "no folders" else fs.joinToString(", ") { path ->
+                            FileOps.ltr(if (fs.isEmpty()) "no folders" else fs.joinToString(", ") { path ->
                                 // Show the last two segments so subfolders stay visible in the compact row.
                                 path.trimEnd('/').split('/').takeLast(2).joinToString("/")
-                            },
+                            }),
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline,
                             maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
                         )
@@ -328,7 +328,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                     FilterChip(
                         dev.mahmoud.matixfiles.data.chatKey(chatId) == t.chatId,
                         { scope.launch { dev.mahmoud.matixfiles.data.db.BackupTargets.setActive(sl, t.chatId, t.title); folderFilter = "" } },
-                        label = { Text(t.title, maxLines = 1) }
+                        label = { Text(FileOps.ltr(t.title), maxLines = 1) }
                     )
                 }
             }
@@ -359,7 +359,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
             AlertDialog(
                 onDismissRequest = { deleteUpload = null },
                 title = { Text("Delete from Telegram?") },
-                text = { AdvancedWarning("Advanced warning: “${u.fileName}” will be removed from the channel for everybody. This cannot be undone.") },
+                text = { AdvancedWarning(FileOps.ltr("Advanced warning: \"${u.fileName}\" will be removed from the channel for everybody. This cannot be undone.")) },
                 confirmButton = { TextButton({ deleteUpload = null; deleteFromTelegram(u) }) { Text("Delete") } },
                 dismissButton = { TextButton({ deleteUpload = null }) { Text("Cancel") } }
             )
@@ -377,11 +377,11 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                         style = MaterialTheme.typography.titleSmall
                     )
                     LinearProgressIndicator(progress = { xfer.percent / 100f }, modifier = Modifier.fillMaxWidth())
-                    if (xfer.fileName.isNotBlank()) Text(xfer.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
-                    if (xfer.waitSec > 0) AdvancedWarning("Advanced warning: waiting ${xfer.waitSec}s before the next file (Telegram flood-wait protection). Do not force-stop uploads repeatedly.")
+                    if (xfer.fileName.isNotBlank()) Text(FileOps.ltr(xfer.fileName), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                    if (xfer.waitSec > 0) AdvancedWarning(FileOps.ltr("Advanced warning: waiting ${xfer.waitSec}s before the next file (Telegram flood-wait protection). Do not force-stop uploads repeatedly."))
                     Text(
-                        "Speed ${TransferTracker.speedText(xfer.speedBps)} · ${TransferTracker.etaText(xfer.etaSec)} left · " +
-                            "${FileOps.formatSize(xfer.bytesDone)} of ${FileOps.formatSize(xfer.bytesTotal)}",
+                        FileOps.ltr("Speed ${TransferTracker.speedText(xfer.speedBps).replace("\u200E", "")} · ${TransferTracker.etaText(xfer.etaSec).replace("\u200E", "")} left · " +
+                            "${FileOps.formatSize(xfer.bytesDone)} of ${FileOps.formatSize(xfer.bytesTotal)}"),
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline
                     )
                 }
@@ -398,10 +398,10 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                         TextButton({ RestoreManager.cancel() }) { Text("Cancel") }
                     }
                     LinearProgressIndicator(progress = { restore.percent / 100f }, modifier = Modifier.fillMaxWidth())
-                    if (restore.fileName.isNotBlank()) Text(restore.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                    if (restore.fileName.isNotBlank()) Text(FileOps.ltr(restore.fileName), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
                     Text(
-                        "Speed ${TransferTracker.speedText(restore.speedBps)} · ${TransferTracker.etaText(restore.etaSec)} left · " +
-                            "${FileOps.formatSize(restore.bytesDone)} of ${FileOps.formatSize(restore.bytesTotal)}",
+                        FileOps.ltr("Speed ${TransferTracker.speedText(restore.speedBps).replace("\u200E", "")} · ${TransferTracker.etaText(restore.etaSec).replace("\u200E", "")} left · " +
+                            "${FileOps.formatSize(restore.bytesDone)} of ${FileOps.formatSize(restore.bytesTotal)}"),
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline
                     )
                 }
@@ -409,15 +409,15 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
         } else if (restoreMsg.isNotBlank()) {
             Card(Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp)) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(restoreMsg, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(FileOps.ltr(restoreMsg), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     TextButton({ RestoreManager.clearResult() }) { Text("OK") }
                 }
             }
         }
         // Each section opens in its own full-screen window, so lists are never cut off by the bottom bar.
         val sections = listOf(
-            Triple("Uploads (${uploads.size})", LucideIcons.CloudDone, "Files stored in the channel"),
-            Triple("Queue (${queue.count { it.status != "DONE" }})", LucideIcons.Schedule, "Pending and running uploads"),
+            Triple(FileOps.ltr("Uploads (${uploads.size})"), LucideIcons.CloudDone, "Files stored in the channel"),
+            Triple(FileOps.ltr("Queue (${queue.count { it.status != "DONE" }})"), LucideIcons.Schedule, "Pending and running uploads"),
             Triple("Backup", LucideIcons.Backup, "Auto backup and history"),
             Triple("DB", LucideIcons.Storage, "Export / import the database"),
         )
@@ -430,8 +430,8 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                             Column(Modifier.padding(14.dp)) {
                                 Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.height(6.dp))
-                                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, maxLines = 2)
+                                Text(FileOps.ltr(title), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(FileOps.ltr(sub), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, maxLines = 2)
                             }
                         }
                     }
@@ -446,7 +446,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
       Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             TopAppBar(
-                title = { Text(listOf("Uploads (${uploads.size})", "Queue (${queue.count { it.status != "DONE" }})", "Backup", "Database backup").getOrElse(tab) { "" }) },
+                title = { Text(FileOps.ltr(listOf("Uploads (${uploads.size})", "Queue (${queue.count { it.status != "DONE" }})", "Backup", "Database backup").getOrElse(tab) { "" })) },
                 navigationIcon = { IconButton({ tab = -1 }) { Icon(LucideIcons.ArrowBack, "Back") } }
             )
             Box(Modifier.weight(1f)) {
@@ -456,14 +456,14 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                     OutlinedTextField(filter, { filter = it }, singleLine = true, placeholder = { Text("Search uploaded files") }, modifier = Modifier.weight(1f))
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton({ download(uploads) }) { Icon(LucideIcons.Download, null); Spacer(Modifier.width(4.dp)); Text("Restore all (${uploads.size})") }
+                    FilledTonalButton({ download(uploads) }) { Icon(LucideIcons.Download, null); Spacer(Modifier.width(4.dp)); Text(FileOps.ltr("Restore all (${uploads.size})")) }
                     if (folderFilter.isNotEmpty()) {
                         val n = uploads.count { inFolder(it) }
-                        FilledTonalButton({ download(uploads.filter { inFolder(it) }) }) { Icon(LucideIcons.Folder, null); Spacer(Modifier.width(4.dp)); Text("Restore folder ($n)") }
+                        FilledTonalButton({ download(uploads.filter { inFolder(it) }) }) { Icon(LucideIcons.Folder, null); Spacer(Modifier.width(4.dp)); Text(FileOps.ltr("Restore folder ($n)")) }
                     }
                     if (filter.isNotBlank()) {
                         val n = uploads.count { it.fileName.contains(filter, true) || it.folderPath.contains(filter, true) }
-                        FilledTonalButton({ download(uploads.filter { it.fileName.contains(filter, true) || it.folderPath.contains(filter, true) }) }) { Text("Restore results ($n)") }
+                        FilledTonalButton({ download(uploads.filter { it.fileName.contains(filter, true) || it.folderPath.contains(filter, true) }) }) { Text(FileOps.ltr("Restore results ($n)")) }
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -484,14 +484,14 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                         TextButton({ nav.navigate("history") }) { Icon(LucideIcons.History, null); Spacer(Modifier.width(4.dp)); Text("Show more") }
                     }
                 }
-                if (syncMsg.isNotBlank() && mode == "tdlib") Text(syncMsg, Modifier.padding(horizontal = 16.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                if (syncMsg.isNotBlank() && mode == "tdlib") Text(FileOps.ltr(syncMsg), Modifier.padding(horizontal = 16.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
                 val folders = remember(uploads) { uploads.map { it.folderPath }.filter { it.isNotBlank() }.groupingBy { it }.eachCount().toList().sortedBy { it.first } }
                 if (folders.isNotEmpty()) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item { FilterChip(folderFilter.isEmpty(), { folderFilter = "" }, label = { Text("All files") }) }
                         items(folders, key = { it.first }, contentType = { "row" }) { (name, n) ->
                             FilterChip(folderFilter == name, { folderFilter = if (folderFilter == name) "" else name },
-                                leadingIcon = { Icon(LucideIcons.Folder, null, Modifier.size(18.dp)) }, label = { Text("$name ($n)") })
+                                leadingIcon = { Icon(LucideIcons.Folder, null, Modifier.size(18.dp)) }, label = { Text(FileOps.ltr("$name ($n)")) })
                         }
                     }
                 }
@@ -508,18 +508,18 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                         Text("Long-press a file to select several", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
                     } else {
                         val allVisible = visible.isNotEmpty() && visible.all { it.id in selectedIds }
-                        Text("${selectedIds.size} selected", style = MaterialTheme.typography.labelLarge)
+                        Text(FileOps.ltr("${selectedIds.size} selected"), style = MaterialTheme.typography.labelLarge)
                         TextButton({
                             selectedIds = if (allVisible) selectedIds - visible.map { it.id }.toSet()
                             else selectedIds + visible.map { it.id }
-                        }, enabled = visible.isNotEmpty()) { Text(if (allVisible) "Unselect all" else "Select all (${visible.size})") }
+                        }, enabled = visible.isNotEmpty()) { Text(if (allVisible) "Unselect all" else FileOps.ltr("Select all (${visible.size})")) }
                         FilledTonalButton(
                             { bulkDeleteConfirm = true },
                             enabled = selectedIds.isNotEmpty() && !deleting,
                             colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                         ) {
                             Icon(LucideIcons.Delete, null); Spacer(Modifier.width(4.dp))
-                            Text(if (deleting) "Deleting…" else "Delete selected (${selectedIds.size})")
+                            Text(if (deleting) "Deleting…" else FileOps.ltr("Delete selected (${selectedIds.size})"))
                         }
                         TextButton({ selectMode = false; selectedIds = emptySet() }, enabled = !deleting) { Text("Cancel") }
                     }
@@ -528,7 +528,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                     val chosen = uploads.filter { it.id in selectedIds }
                     AlertDialog(
                         onDismissRequest = { bulkDeleteConfirm = false },
-                        title = { Text("Delete ${chosen.size} file(s) from Telegram?") },
+                        title = { Text(FileOps.ltr("Delete ${FileOps.count(chosen.size, "file")} from Telegram?")) },
                         text = {
                             AdvancedWarning(
                                 "Advanced warning: the selected files will be removed from the channel for everybody, " +
@@ -558,8 +558,8 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                                     })
                                 }
                             } else null,
-                            headlineContent = { Text(u.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text("${FileOps.formatSize(u.fileSize)}${if (u.folderPath.isNotBlank()) " • ${u.folderPath}" else ""} • msg ${u.messageId}") },
+                            headlineContent = { Text(FileOps.ltr(u.fileName), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(FileOps.ltr("${FileOps.formatSize(u.fileSize)}${if (u.folderPath.isNotBlank()) " • ${u.folderPath}" else ""} • msg ${u.messageId}")) },
                             trailingContent = {
                                 var menu by remember { mutableStateOf(false) }
                                 Row {
@@ -600,16 +600,16 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                     items(queue, key = { it.id }, contentType = { "row" }) { q ->
                         val live = xfer.active && xfer.queueId == q.id
                         ListItem(
-                            headlineContent = { Text(File(q.path).name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            headlineContent = { Text(FileOps.ltr(File(q.path).name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
                                 Column {
                                     Text(
                                         if (live) dev.mahmoud.matixfiles.data.files.FileOps.ltr("UPLOADING · ${xfer.filePercent}% · ${TransferTracker.speedText(xfer.speedBps).replace("\u200E","")} · ${TransferTracker.etaText(xfer.etaSec).replace("\u200E","")} left")
-                                        else q.status + (q.error?.let { " — $it" } ?: "")
+                                        else FileOps.ltr(q.status + (q.error?.let { " — $it" } ?: ""))
                                     )
                                     if (live) LinearProgressIndicator(progress = { xfer.filePercent / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                                     val chTitle = targets.firstOrNull { it.chatId == q.chatId }?.title
-                                    if (chTitle != null && targets.size > 1) Text("→ $chTitle", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                    if (chTitle != null && targets.size > 1) Text(FileOps.ltr("→ $chTitle"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                                 }
                             },
                             trailingContent = {
@@ -654,7 +654,7 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                             AdvancedWarning("Advanced warning: Bot API cannot read the channel, so files deleted in Telegram cannot be detected here. Switch to TDLib in Settings for Refresh from Telegram and the 15-minute background refresh.")
                         }
                         if (backupSyncMsg.isNotBlank()) {
-                            Text(backupSyncMsg, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                            Text(FileOps.ltr(backupSyncMsg), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
                         }
                     }
                 }
@@ -662,10 +662,10 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                 items(targets, key = { it.chatId }, contentType = { "row" }) { t ->
                     val fs = targetFolders.filter { it.chatId == t.chatId }.map { it.path }
                     Column {
-                        Text("${t.title} — ${fs.size} folder(s)", style = MaterialTheme.typography.bodyMedium)
+                        Text(FileOps.ltr("${t.title} — ${FileOps.count(fs.size, "folder")}"), style = MaterialTheme.typography.bodyMedium)
                         fs.forEach { path ->
                             Text(
-                                path, style = MaterialTheme.typography.labelMedium,
+                                FileOps.ltr(path), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.outline, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(start = 12.dp)
                             )
@@ -673,12 +673,12 @@ fun CloudScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                     }
                 }
                 item { Button({ BackupScheduler.runNow(ctx); Toast.makeText(ctx, "Backup started", Toast.LENGTH_SHORT).show() }) { Text("Backup now") } }
-                item { Text("Uploaded by backup ($backupCount)", style = MaterialTheme.typography.titleMedium) }
+                item { Text(FileOps.ltr("Uploaded by backup ($backupCount)"), style = MaterialTheme.typography.titleMedium) }
                 items(backups, key = { it.fp + "|" + it.chatId }, contentType = { "row" }) { b ->
-                    ListItem(headlineContent = { Text(File(b.path).name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text("${FileOps.formatSize(b.size)} • ${b.path}", maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                    ListItem(headlineContent = { Text(FileOps.ltr(File(b.path).name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(FileOps.ltr("${FileOps.formatSize(b.size)} • ${b.path}"), maxLines = 1, overflow = TextOverflow.Ellipsis) })
                 }
-                if (backupCount > backups.size) item { Text("Showing the newest ${backups.size}. Export the database in the DB tab to get the full list.", Modifier.padding(8.dp), style = MaterialTheme.typography.labelMedium) }
+                if (backupCount > backups.size) item { Text(FileOps.ltr("Showing the newest ${backups.size}. Export the database in the DB tab to get the full list."), Modifier.padding(8.dp), style = MaterialTheme.typography.labelMedium) }
             }
             else -> DbBackupTab(sl)
         }

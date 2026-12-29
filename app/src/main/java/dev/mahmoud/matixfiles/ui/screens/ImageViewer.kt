@@ -54,6 +54,7 @@ import dev.mahmoud.matixfiles.VaultXApp
 import dev.mahmoud.matixfiles.data.db.Favorite
 import dev.mahmoud.matixfiles.data.files.FileKind
 import dev.mahmoud.matixfiles.data.files.FileOps
+import dev.mahmoud.matixfiles.data.files.WhatsAppBackupProtection
 import dev.mahmoud.matixfiles.ui.ViewerQueue
 import dev.mahmoud.matixfiles.ui.externalOpen
 import dev.mahmoud.matixfiles.work.FileOpProgress
@@ -115,8 +116,8 @@ fun ImageScreen(path: String, nav: NavController) {
             ) {
                 IconButton({ nav.popBackStack() }) { Icon(LucideIcons.ArrowBack, "Back", tint = Color.White) }
                 Column(Modifier.weight(1f)) {
-                    Text("${minOf(pager.currentPage + 1, files.size)} of ${files.size}", color = Color.White, style = MaterialTheme.typography.titleSmall)
-                    Text(current?.name.orEmpty(), color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                    Text(FileOps.ltr("${minOf(pager.currentPage + 1, files.size)} of ${files.size}"), color = Color.White, style = MaterialTheme.typography.titleSmall)
+                    Text(FileOps.ltr(current?.name.orEmpty()), color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -134,13 +135,15 @@ fun ImageScreen(path: String, nav: NavController) {
                             val send = Intent(Intent.ACTION_SEND).setType(FileOps.mime(f)).putExtra(Intent.EXTRA_STREAM, uri)
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             ctx.startActivity(Intent.createChooser(send, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }.onFailure { Toast.makeText(ctx, it.message ?: "Cannot share", Toast.LENGTH_SHORT).show() }
+                        }.onFailure { Toast.makeText(ctx, FileOps.ltr(it.message ?: "Cannot share"), Toast.LENGTH_SHORT).show() }
                     }
                 }
                 BarButton(LucideIcons.Rotate90DegreesCw, "Rotate") {
                     current?.let { f -> rotations[f.path] = (rotations[f.path] ?: 0) + 90 }
                 }
-                BarButton(LucideIcons.Delete, "Delete") { confirmDelete = current }
+                if (current == null || !WhatsAppBackupProtection.isProtected(current)) {
+                    BarButton(LucideIcons.Delete, "Delete") { confirmDelete = current }
+                }
                 BarButton(LucideIcons.Info, "Info") { info = current }
                 Box {
                     BarButton(LucideIcons.MoreVert, "More") { more = true }
@@ -159,7 +162,13 @@ fun ImageScreen(path: String, nav: NavController) {
                                             sl.settings.setEncExplained(true)
                                             Toast.makeText(ctx, "Encrypted upload is on by default. Set up a key in Settings → Encrypted upload, then try again.", Toast.LENGTH_LONG).show()
                                         } else {
-                                            Uploads.enqueue(ctx, sl, listOf(f)); Toast.makeText(ctx, "Queued for Telegram", Toast.LENGTH_SHORT).show()
+                                            val res = Uploads.enqueue(ctx, sl, listOf(f))
+                                            val msg = when {
+                                                res.queued > 0 -> "Queued for Telegram"
+                                                res.skippedEmpty > 0 -> "Empty file (0 bytes) cannot be uploaded"
+                                                else -> "Nothing to upload"
+                                            }
+                                            Toast.makeText(ctx, FileOps.ltr(msg), Toast.LENGTH_SHORT).show()
                                         }
                                     }
                                 }
@@ -192,7 +201,7 @@ fun ImageScreen(path: String, nav: NavController) {
     confirmDelete?.let { f ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Move to recycle bin?") }, text = { Text(f.name) },
+            title = { Text("Move to recycle bin?") }, text = { Text(FileOps.ltr(f.name)) },
             confirmButton = {
                 TextButton({
                     confirmDelete = null
@@ -205,7 +214,7 @@ fun ImageScreen(path: String, nav: NavController) {
                             }
                         }
                             .onSuccess { files.remove(f) }
-                            .onFailure { Toast.makeText(ctx, it.message ?: "Delete failed", Toast.LENGTH_SHORT).show() }
+                            .onFailure { Toast.makeText(ctx, FileOps.ltr(it.message ?: "Delete failed"), Toast.LENGTH_SHORT).show() }
                     }
                 }) { Text("Delete") }
             },
@@ -222,7 +231,7 @@ private fun BarButton(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(icon, label, tint = Color.White)
-        Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall)
+        Text(FileOps.ltr(label), color = Color.White, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -236,14 +245,14 @@ private fun ImageInfoDialog(f: File, onDismiss: () -> Unit) {
         }
     }
     AlertDialog(
-        onDismissRequest = onDismiss, title = { Text(f.name) },
+        onDismissRequest = onDismiss, title = { Text(FileOps.ltr(f.name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Path: ${f.parent}")
-                Text("Size: ${FileOps.formatSize(f.length())}")
-                Text("Resolution: $dims")
-                Text("Modified: ${FileOps.ltr(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(f.lastModified())))}")
-                Text("Type: ${FileOps.mime(f)}")
+                Text(FileOps.ltr("Path: ${f.parent}"))
+                Text(FileOps.ltr("Size: ${FileOps.formatSize(f.length())}"))
+                Text(FileOps.ltr("Resolution: $dims"))
+                Text(FileOps.ltr("Modified: ${SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(f.lastModified()))}"))
+                Text(FileOps.ltr("Type: ${FileOps.mime(f)}"))
             }
         },
         confirmButton = { TextButton(onDismiss) { Text("Close") } }

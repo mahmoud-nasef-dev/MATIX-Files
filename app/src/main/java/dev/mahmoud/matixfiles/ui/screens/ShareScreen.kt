@@ -105,7 +105,7 @@ fun ShareScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                 VxCard(Modifier.fillMaxWidth().padding(horizontal = VxSpace.screen)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(l.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(FileOps.ltr(l.name), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 dev.mahmoud.matixfiles.data.files.FileOps.ltr("Online ${l.online} · Traffic ${FileOps.formatSize(l.traffic).replace("\u200E","")} · Failed tries ${l.failed}"),
                                 style = MaterialTheme.typography.bodySmall,
@@ -137,7 +137,7 @@ fun ShareScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
                     l.password?.let { pwd ->
                         Spacer(Modifier.height(VxSpace.xs))
                         UrlPillRow(
-                            label = if (l.username != null) "Password · user ${l.username}" else "Password",
+                            label = if (l.username != null) FileOps.ltr("Password · user ${l.username}") else "Password",
                             url = pwd,
                             locked = true
                         ) { p ->
@@ -199,14 +199,14 @@ fun ShareScreen(main: MainViewModel, nav: androidx.navigation.NavController) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 380.dp)) {
                     if (logs.isEmpty()) Text("No activity yet")
-                    logs.forEach { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace); Spacer(Modifier.height(6.dp)) }
+                    logs.forEach { Text(FileOps.ltr(it), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace); Spacer(Modifier.height(6.dp)) }
                 }
             },
             confirmButton = {
                 TextButton({
                     scope.launch {
                         val f = sl.share.exportLogs(id)
-                        Toast.makeText(ctx, "Saved ${f.path}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(ctx, FileOps.ltr("Saved ${f.path}"), Toast.LENGTH_LONG).show()
                     }
                 }) { Text("Export") }
             },
@@ -233,8 +233,8 @@ private fun UrlPillRow(label: String, url: String, locked: Boolean, onCopy: (Str
         )
         Spacer(Modifier.width(VxSpace.sm))
         Column(Modifier.weight(1f)) {
-            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(url, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(FileOps.ltr(label.uppercase()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(FileOps.ltr(url), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         IconButton(onClick = { onCopy(url) }) { Icon(LucideIcons.ContentCopy, "Copy", modifier = Modifier.size(18.dp)) }
     }
@@ -287,7 +287,7 @@ private fun ShareHero(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text("ACTIVE LINKS", style = VxOverline, color = heroFg.copy(alpha = 0.78f))
-                Text(links.toString(), style = MaterialTheme.typography.displaySmall, color = heroFg)
+                Text(FileOps.ltr(links.toString()), style = MaterialTheme.typography.displaySmall, color = heroFg)
             }
             Row(
                 Modifier
@@ -339,9 +339,9 @@ private fun HeroStatTile(icon: androidx.compose.ui.graphics.vector.ImageVector, 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(icon, null, tint = heroFg.copy(alpha = 0.78f), modifier = Modifier.size(15.dp))
-            Text(label, style = MaterialTheme.typography.bodySmall, color = heroFg.copy(alpha = 0.78f), maxLines = 1)
+            Text(FileOps.ltr(label), style = MaterialTheme.typography.bodySmall, color = heroFg.copy(alpha = 0.78f), maxLines = 1)
         }
         Spacer(Modifier.height(4.dp))
-        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = heroFg, maxLines = 1)
+        Text(FileOps.ltr(value), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = heroFg, maxLines = 1)
     }
 }

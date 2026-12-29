@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.mahmoud.matixfiles.R
+import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.ui.icons.LucideIcons
 import dev.mahmoud.matixfiles.ui.theme.*
 
@@ -92,7 +93,7 @@ fun VxTopAppBar(
                 maxLines = 1
             )
             Text(
-                subtitle,
+                FileOps.ltr(subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -122,9 +123,9 @@ fun VxHeader(title: String, subtitle: String? = null, actions: @Composable RowSc
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Text(FileOps.ltr(title), style = MaterialTheme.typography.headlineSmall)
             subtitle?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(FileOps.ltr(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         actions()
@@ -138,7 +139,7 @@ fun VxSectionLabel(text: String, modifier: Modifier = Modifier, trailing: @Compo
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text.uppercase(),
+            FileOps.ltr(text.uppercase()),
             style = VxOverline,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f)
@@ -231,10 +232,10 @@ fun VxListRow(
         VxIconTile(icon, tint, size = 42.dp)
         Spacer(Modifier.width(VxSpace.md))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(FileOps.ltr(title), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             supporting?.let {
                 Text(
-                    it,
+                    FileOps.ltr(it),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -305,7 +306,7 @@ fun VxHeroSolidButton(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 icon?.let { Icon(it, null, Modifier.size(20.dp)); Spacer(Modifier.height(4.dp)) }
-                Text(text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Text(FileOps.ltr(text), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         } else {
             Row(
@@ -315,7 +316,7 @@ fun VxHeroSolidButton(
             ) {
 
                 icon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
-                Text(text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(FileOps.ltr(text), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -353,7 +354,7 @@ fun VxHeroGlassButton(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 icon?.let { Icon(it, null, Modifier.size(20.dp)); Spacer(Modifier.height(4.dp)) }
-                Text(text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Text(FileOps.ltr(text), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         } else {
             Row(
@@ -363,7 +364,7 @@ fun VxHeroGlassButton(
             ) {
 
                 icon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
-                Text(text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(FileOps.ltr(text), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -396,7 +397,7 @@ fun VxPrimaryButton(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             val fg = Color.White
             icon?.let { Icon(it, null, tint = fg, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
-            Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(FileOps.ltr(text), style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -447,7 +448,7 @@ fun VxSegmentedPill(
                     modifier = Modifier.padding(horizontal = 1.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        label,
+                        FileOps.ltr(label),
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontSize = if (compact) 10.5.sp else 13.sp
                         ),
@@ -490,7 +491,7 @@ fun VxStatusPill(label: String, tone: VxTone, modifier: Modifier = Modifier) {
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(c))
         Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(FileOps.ltr(label), style = MaterialTheme.typography.labelMedium, color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -526,10 +527,10 @@ fun VxEmptyState(
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             VxIconTile(icon, toneColor(tone), 68.dp)
             Spacer(Modifier.height(VxSpace.lg))
-            Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(FileOps.ltr(title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Spacer(Modifier.height(VxSpace.xs))
             Text(
-                message,
+                FileOps.ltr(message),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

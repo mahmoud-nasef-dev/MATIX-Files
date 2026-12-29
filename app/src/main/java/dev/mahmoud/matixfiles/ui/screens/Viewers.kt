@@ -3,6 +3,7 @@
 package dev.mahmoud.matixfiles.ui.screens
 
 import dev.mahmoud.matixfiles.ui.icons.LucideIcons
+import dev.mahmoud.matixfiles.data.files.FileOps
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -97,7 +98,7 @@ private fun ViewerBar(title: String, nav: NavController, onBack: () -> Unit = { 
 
 @Composable
 private fun ViewerBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
-    TopAppBar(title = { Text(title, maxLines = 1) },
+    TopAppBar(title = { Text(FileOps.ltr(title), maxLines = 1) },
         navigationIcon = { IconButton(onBack) { Icon(LucideIcons.ArrowBack, "Back") } },
         actions = actions)
 }
@@ -179,13 +180,13 @@ fun PdfScreen(path: String, nav: NavController) {
         }
         if (renderer == null) { Text("Cannot open this PDF", Modifier.padding(16.dp)); return@Column }
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${list.firstVisibleItemIndex + 1} / ${renderer.pageCount}")
+            Text(FileOps.ltr("${list.firstVisibleItemIndex + 1} / ${renderer.pageCount}"))
             Spacer(Modifier.width(12.dp))
             OutlinedTextField(goto, { goto = it.filter(Char::isDigit) }, label = { Text("Go to page") }, singleLine = true, modifier = Modifier.width(140.dp))
             TextButton({ goto.toIntOrNull()?.let { p -> scope.launch { list.animateScrollToItem((p - 1).coerceIn(0, renderer.pageCount - 1)) } } }) { Text("Go") }
             if (scale > 1f) {
                 Spacer(Modifier.weight(1f))
-                Text("${(scale * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                Text(FileOps.ltr("${(scale * 100).toInt()}%"), style = MaterialTheme.typography.labelMedium)
                 TextButton({ zoomCentre(1f) }) { Text("Reset") }
             }
         }
@@ -250,7 +251,7 @@ fun PdfScreen(path: String, nav: NavController) {
                     .navigationBarsPadding().padding(bottom = 18.dp)
             ) {
                 Text(
-                    "${list.firstVisibleItemIndex + 1} / ${renderer.pageCount}",
+                    FileOps.ltr("${list.firstVisibleItemIndex + 1} / ${renderer.pageCount}"),
                     Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -1704,10 +1705,10 @@ private fun EditorScreenInternal(
             runCatching { save(snapshot) }
                 .onSuccess { message ->
                     savedText = snapshot
-                    Toast.makeText(ctx, message, Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, FileOps.ltr(message), Toast.LENGTH_LONG).show()
                     onDone?.invoke()
                 }
-                .onFailure { Toast.makeText(ctx, it.message ?: "Save failed", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(ctx, FileOps.ltr(it.message ?: "Save failed"), Toast.LENGTH_LONG).show() }
             saving = false
         }
     }
@@ -1885,7 +1886,7 @@ private fun EditorScreenInternal(
     if (confirmExit) AlertDialog(
         onDismissRequest = { confirmExit = false },
         title = { Text("Save changes?") },
-        text = { Text("$displayName has changes that are not saved.") },
+        text = { Text(FileOps.ltr("$displayName has changes that are not saved.")) },
         confirmButton = { TextButton({ confirmExit = false; save { onExit() } }) { Text("Save") } },
         dismissButton = {
             Row {
@@ -1900,7 +1901,7 @@ private fun EditorScreenInternal(
             title = { Text("Go to line") },
             text = {
                 OutlinedTextField(g, { gotoLine = it.filter { ch -> ch.isDigit() || ch == ':' } },
-                    singleLine = true, label = { Text("Line[:column] (1-$totalLines)") })
+                    singleLine = true, label = { Text(FileOps.ltr("Line[:column] (1-$totalLines)")) })
             },
             confirmButton = {
                 TextButton({
@@ -1935,9 +1936,9 @@ private fun EditorScreenInternal(
                         onClick = { indentGuides = !indentGuides; menu = false })
                     DropdownMenuItem(text = { Text("Go to line…") },
                         onClick = { gotoLine = ""; menu = false })
-                    DropdownMenuItem(text = { Text("Font size: $fontSize  (+)") },
+                    DropdownMenuItem(text = { Text(FileOps.ltr("Font size: $fontSize  (+)")) },
                         onClick = { fontSize = (fontSize + 1).coerceAtMost(20) })
-                    DropdownMenuItem(text = { Text("Font size: $fontSize  (−)") },
+                    DropdownMenuItem(text = { Text(FileOps.ltr("Font size: $fontSize  (−)")) },
                         onClick = { fontSize = (fontSize - 1).coerceAtLeast(10) })
                 }
             }
@@ -1948,11 +1949,11 @@ private fun EditorScreenInternal(
                 IconButton({ findNext(false) }, enabled = matchCount > 0) { Icon(LucideIcons.KeyboardArrowUp, "Previous match") }
                 IconButton({ findNext(true) }, enabled = matchCount > 0) { Icon(LucideIcons.KeyboardArrowDown, "Next match") }
                 Text(
-                    when {
+                    FileOps.ltr(when {
                         find.isEmpty() -> ""
                         matchOrdinal > 0 -> "$matchOrdinal/$matchCount"
                         else -> "$matchCount"
-                    },
+                    }),
                     style = MaterialTheme.typography.labelMedium)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1974,7 +1975,7 @@ private fun EditorScreenInternal(
         when {
             !loaded -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
             tooBig -> Text("File is larger than 2 MB; open it with another app.", Modifier.padding(16.dp))
-            loadError != null -> Text("Cannot open this file: $loadError", Modifier.padding(16.dp))
+            loadError != null -> Text(FileOps.ltr("Cannot open this file: $loadError"), Modifier.padding(16.dp))
             else -> {
                 val lineHeight = (fontSize * 1.35f).sp
                 val gutterWidth = (16f + totalLines.toString().length * fontSize * 0.62f).dp
@@ -2139,14 +2140,15 @@ private fun EditorScreenInternal(
                 Surface(color = scheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                     Column {
                         Text(
-                            "Ln $curLine, Col $curCol   •   $totalLines lines   •   ${text.length} chars   •   " +
+                            FileOps.ltr(
+                            "Ln $curLine, Col $curCol   •   ${FileOps.count(totalLines, "line")}   •   ${FileOps.count(text.length, "char")}   •   " +
                                 editorLanguage(ext, displayName) +
                                 (if (value.selection.length > 0) "   •   sel ${value.selection.length}" else "") +
                                 when {
                                     highlight && text.length > 200_000 -> "   •   highlight off (large file)"
                                     highlight && liteHighlight -> "   •   highlight lite (large file)"
                                     else -> ""
-                                },
+                                }),
                             Modifier.clickable { gotoLine = "" }
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)

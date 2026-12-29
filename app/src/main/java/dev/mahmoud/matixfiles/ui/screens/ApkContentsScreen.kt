@@ -101,15 +101,15 @@ fun ApkContentsView(apk: File, onClose: () -> Unit) {
             val dest = File(ApkManager.backupDir(), "extracted")
             val r = withContext(Dispatchers.IO) {
                 runCatching {
-                    FileOpProgress.run(ctx, "Extracting", "Extracted from ${apk.name}") { reporter ->
+                    FileOpProgress.run(ctx, "Extracting", FileOps.ltr("Extracted from ${apk.name}")) { reporter ->
                         ZipTools.extractSelected(apk, paths, dest, reporter)
                     }
                 }
             }
             busy = false; selected = emptySet()
             snack.showSnackbar(r.fold(
-                { "Extracted $it file(s) to Download/VaultX_APKs/extracted" },
-                { "Extract failed: ${it.message}" }
+                { FileOps.ltr("Extracted ${FileOps.count(it, "file")} to Download/VaultX_APKs/extracted") },
+                { FileOps.ltr("Extract failed: ${it.message}") }
             ))
         }
     }
@@ -141,7 +141,7 @@ fun ApkContentsView(apk: File, onClose: () -> Unit) {
                     "image" -> imageView = n.path to (payload as ByteArray)
                     else -> infoView = payload as ZipTools.Node
                 }
-            }.onFailure { snack.showSnackbar("Cannot open: ${it.message}") }
+            }.onFailure { snack.showSnackbar(FileOps.ltr("Cannot open: ${it.message}")) }
         }
     }
 
@@ -151,11 +151,13 @@ fun ApkContentsView(apk: File, onClose: () -> Unit) {
             TopAppBar(
                 title = {
                     Text(
-                        when {
-                            selected.isNotEmpty() -> "${selected.size} selected"
-                            dir.isEmpty() -> apk.name
-                            else -> "${apk.name}/$dir"
-                        },
+                        FileOps.ltr(
+                            when {
+                                selected.isNotEmpty() -> "${selected.size} selected"
+                                dir.isEmpty() -> apk.name
+                                else -> "${apk.name}/$dir"
+                            }
+                        ),
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 },
@@ -215,19 +217,21 @@ fun ApkContentsView(apk: File, onClose: () -> Unit) {
                         ),
                         headlineContent = {
                             Text(
-                                if (searching) n.path else n.name,
+                                FileOps.ltr(if (searching) n.path else n.name),
                                 maxLines = 2, overflow = TextOverflow.Ellipsis
                             )
                         },
                         supportingContent = {
                             Text(
-                                when {
-                                    n.isDir -> "Folder"
-                                    n.path == "AndroidManifest.xml" -> "${FileOps.formatSize(n.size)} • binary XML, tap to decode"
-                                    ext == "dex" -> "${FileOps.formatSize(n.size)} • Dalvik bytecode"
-                                    n.name == "resources.arsc" -> "${FileOps.formatSize(n.size)} • compiled resources"
-                                    else -> FileOps.formatSize(n.size)
-                                }
+                                FileOps.ltr(
+                                    when {
+                                        n.isDir -> "Folder"
+                                        n.path == "AndroidManifest.xml" -> "${FileOps.formatSize(n.size)} • binary XML, tap to decode"
+                                        ext == "dex" -> "${FileOps.formatSize(n.size)} • Dalvik bytecode"
+                                        n.name == "resources.arsc" -> "${FileOps.formatSize(n.size)} • compiled resources"
+                                        else -> FileOps.formatSize(n.size)
+                                    }
+                                )
                             )
                         },
                         leadingContent = {
@@ -259,11 +263,11 @@ fun ApkContentsView(apk: File, onClose: () -> Unit) {
     textView?.let { (title, body) ->
         AlertDialog(
             onDismissRequest = { textView = null },
-            title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            title = { Text(FileOps.ltr(title), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
                 SelectionContainer {
                     Text(
-                        body,
+                        FileOps.ltr(body),
                         fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())
@@ -283,7 +287,7 @@ fun ApkContentsView(apk: File, onClose: () -> Unit) {
         }
         AlertDialog(
             onDismissRequest = { imageView = null },
-            title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            title = { Text(FileOps.ltr(title), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
                 if (bmp != null) {
                     Image(
@@ -291,7 +295,7 @@ fun ApkContentsView(apk: File, onClose: () -> Unit) {
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)
                     )
-                } else Text("Cannot preview this image (${FileOps.formatSize(bytes.size.toLong())}).")
+                } else Text(FileOps.ltr("Cannot preview this image (${FileOps.formatSize(bytes.size.toLong())})."))
             },
             confirmButton = {
                 TextButton({ extract(listOf(title)); imageView = null }) { Text("Extract") }
@@ -303,10 +307,10 @@ fun ApkContentsView(apk: File, onClose: () -> Unit) {
     infoView?.let { n ->
         AlertDialog(
             onDismissRequest = { infoView = null },
-            title = { Text(n.path, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            title = { Text(FileOps.ltr(n.path), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
                 Text(
-                    "Size: ${FileOps.formatSize(n.size)}\n\n" +
+                    FileOps.ltr("Size: ${FileOps.formatSize(n.size)}") + "\n\n" +
                         "Binary file — no preview. Extract it to open with another app."
                 )
             },

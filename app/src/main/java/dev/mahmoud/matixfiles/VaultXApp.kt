@@ -14,6 +14,7 @@ import dev.mahmoud.matixfiles.data.db.MIGRATION_1_2
 import dev.mahmoud.matixfiles.data.db.MIGRATION_2_3
 import dev.mahmoud.matixfiles.data.db.MIGRATION_3_4
 import dev.mahmoud.matixfiles.data.db.MIGRATION_4_5
+import dev.mahmoud.matixfiles.data.db.MIGRATION_5_6
 import dev.mahmoud.matixfiles.data.files.TrashRepo
 import dev.mahmoud.matixfiles.data.telegram.TdlibClient
 import dev.mahmoud.matixfiles.data.telegram.TelegramApi
@@ -33,7 +34,7 @@ import java.util.concurrent.TimeUnit
 class ServiceLocator(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val db: AppDatabase = Room.databaseBuilder(app, AppDatabase::class.java, "vaultx.db")
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
         .fallbackToDestructiveMigration().build()
     /** Live upload progress (speed, time left) for the Cloud dashboard and the notification. */
     val transfers = TransferTracker()

@@ -37,6 +37,7 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import dev.mahmoud.matixfiles.data.files.FileOps
+import dev.mahmoud.matixfiles.data.files.WhatsAppBackupProtection
 import dev.mahmoud.matixfiles.ui.MainViewModel
 import dev.mahmoud.matixfiles.ui.LocalPicker
 import dev.mahmoud.matixfiles.ui.PickerBar
@@ -252,7 +253,7 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
             }
             r.getOrNull()?.let { scanMedia(ctx, it) }
             busy = false; selected = emptySet(); tick++
-            android.widget.Toast.makeText(ctx, r.fold({ ok }, { "Failed: ${it.message}" }), android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(ctx, r.fold({ FileOps.ltr(ok) }, { FileOps.ltr("Failed: ${it.message}") }), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     fun extractInto(f: File, dir: File) = runOp("Extracted ${f.name}", "Extracting") { reporter ->
@@ -268,8 +269,8 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
     Scaffold(topBar = {
         TopAppBar(
             title = {
-                if (selecting) Text("${selected.size} selected")
-                else Text(openFolder?.let { File(it).name } ?: spec.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (selecting) Text(FileOps.ltr("${selected.size} selected"))
+                else Text(FileOps.ltr(openFolder?.let { File(it).name } ?: spec.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             navigationIcon = {
                 IconButton({ if (selecting) selected = emptySet() else if (openFolder != null) openFolder = null else nav.popBackStack() }) {
@@ -278,7 +279,7 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
             },
             actions = {
                 if (selecting) {
-                    IconButton({ selected = visible.map { it.path }.toSet() }) { Icon(LucideIcons.SelectAll, "Select all") }
+                    IconButton({ selected = visible.filterNot { WhatsAppBackupProtection.isProtected(it) }.map { it.path }.toSet() }) { Icon(LucideIcons.SelectAll, "Select all") }
                 } else IconButton({ tick++ }) { Icon(LucideIcons.Refresh, "Refresh") }
             }
         )
@@ -297,7 +298,13 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
                     onCut = { transfer = true to sel },
                     onDelete = { confirmDelete = true },
                     onShareLink = { main.shareDraft = sel.map { it.path }; selected = emptySet(); nav.navigate("newlink") },
-                    onUpload = { uploadPick = sel },
+                    onUpload = {
+                        val usable = sel.filterNot { it.isFile && it.length() == 0L }
+                        if (usable.size != sel.size) {
+                            android.widget.Toast.makeText(ctx, "Empty file (0 bytes) cannot be uploaded", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        if (usable.isNotEmpty()) uploadPick = usable
+                    },
                     onCompress = { compressing = sel },
                     onRename = { renameFile = it },
                     onInfo = { infoFile = it },
@@ -312,7 +319,7 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
                     onExtractHere = { f -> f.parentFile?.let { extractInto(f, it) } },
                     onExtractTo = { extractToFile = it },
                     onSendVia = { sendViaOtherApps(ctx, sel) },
-                    onSelectAll = { selected = visible.map { it.path }.toSet() },
+                    onSelectAll = { selected = visible.filterNot { WhatsAppBackupProtection.isProtected(it) }.map { it.path }.toSet() },
                     onCloneApk = { cloneApkFile = it },
                     onSignApk = { signApkFile = it },
                     onDowngradeApk = { downgradeApkFile = it },
@@ -327,8 +334,8 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (openFolder == null) {
                 TabRow(tab) {
-                    Tab(tab == 0, { tab = 0 }, text = { Text("Folders (${folders.size})") })
-                    Tab(tab == 1, { tab = 1 }, text = { Text("All (${files.size})") })
+                    Tab(tab == 0, { tab = 0 }, text = { Text(FileOps.ltr("Folders (${folders.size})")) })
+                    Tab(tab == 1, { tab = 1 }, text = { Text(FileOps.ltr("All (${files.size})")) })
                 }
             }
             if (loading || busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -344,7 +351,7 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
                 folderPath != null -> FileCollection(visible, spec, loading, selected, open, ::toggle)
                 tab == 0 -> FolderList(folders, loading, { openFolder = it.path }) { g ->
                     // long press on a folder: open it with all its files selected
-                    openFolder = g.path; selected = g.files.map { it.path }.toSet()
+                    openFolder = g.path; selected = g.files.filterNot { WhatsAppBackupProtection.isProtected(it) }.map { it.path }.toSet()
                 }
                 else -> FileCollection(files, spec, loading, selected, open, ::toggle)
             }
@@ -352,9 +359,16 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
     }
 
     uploadPick?.let { picked ->
-        UploadTargetDialog(sl, picked.size, onDismiss = { uploadPick = null }) { chats ->
-            scope.launch { dev.mahmoud.matixfiles.work.Uploads.enqueue(ctx, sl, picked, chats) }
-            android.widget.Toast.makeText(ctx, "Queued ${picked.size} item(s) for Telegram", android.widget.Toast.LENGTH_SHORT).show()
+        UploadTargetDialog(sl, picked.size, onDismiss = { uploadPick = null }) { chats, skipEnc ->
+            scope.launch {
+                val res = dev.mahmoud.matixfiles.work.Uploads.enqueue(ctx, sl, picked, chats, skipEnc)
+                val msg = when {
+                    res.queued > 0 && res.skippedEmpty > 0 -> FileOps.ltr("Queued for Telegram; skipped ${FileOps.count(res.skippedEmpty, "empty file")}")
+                    res.queued > 0 -> FileOps.ltr("Queued ${FileOps.count(picked.size, "item")} for Telegram")
+                    else -> "Empty file (0 bytes) was not uploaded"
+                }
+                android.widget.Toast.makeText(ctx, FileOps.ltr(msg), android.widget.Toast.LENGTH_SHORT).show()
+            }
             uploadPick = null; selected = emptySet()
         }
     }
@@ -362,7 +376,7 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
         FolderPickerDialog(fs.firstOrNull()?.parentFile ?: storageRoot, storageRoot, { transfer = null }) { dest ->
             transfer = null
             runOp(
-                if (isMove) "Moved ${fs.size} item(s) to ${dest.path}" else "Copied ${fs.size} item(s) to ${dest.path}",
+                FileOps.ltr(if (isMove) "Moved ${FileOps.count(fs.size, "item")} to ${dest.path}" else "Copied ${FileOps.count(fs.size, "item")} to ${dest.path}"),
                 if (isMove) "Moving" else "Copying"
             ) { reporter ->
                 val touched = mutableListOf<String>()
@@ -385,7 +399,7 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
             }
         }
     }
-    apkInfoFile?.let { f -> ApkInfoDialog(f, { apkInfoFile = null }, { android.widget.Toast.makeText(ctx, it, android.widget.Toast.LENGTH_SHORT).show() },
+    apkInfoFile?.let { f -> ApkInfoDialog(f, { apkInfoFile = null }, { android.widget.Toast.makeText(ctx, FileOps.ltr(it), android.widget.Toast.LENGTH_SHORT).show() },
         { apkInfoFile = null; signApkFile = it }, { file, _, _ -> apkInfoFile = null; cloneApkFile = file },
         { apkInfoFile = null; downgradeApkFile = it }, { apkInfoFile = null; nav.navigate("apkcontents/" + dev.mahmoud.matixfiles.ui.Nav.enc(it.path)) },
         { apkInfoFile = null; privInstallFile = it }, { apkInfoFile = null; infoFile = it }) }
@@ -424,17 +438,19 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
         }
     }
     if (confirmDelete) DeleteDialog(
-        count = selected.size,
+        count = selectedFiles().count { !WhatsAppBackupProtection.isProtected(it) },
         forcePermanent = false,
         onDismiss = { confirmDelete = false }
     ) { permanent ->
-        val fs = selectedFiles(); confirmDelete = false; selected = emptySet()
+        val fs = selectedFiles().filterNot { WhatsAppBackupProtection.isProtected(it) }
+        confirmDelete = false; selected = emptySet()
+        if (fs.isEmpty()) return@DeleteDialog
         scope.launch {
             busy = true
             val err = withContext(Dispatchers.IO) {
                 runCatching {
                     FileOpProgress.run(ctx, if (permanent) "Deleting" else "Moving to recycle bin",
-                        if (permanent) "Deleted ${fs.size} item(s)" else "Moved ${fs.size} item(s) to recycle bin") { reporter ->
+                        FileOps.ltr(if (permanent) "Deleted ${FileOps.count(fs.size, "item")}" else "Moved ${FileOps.count(fs.size, "item")} to recycle bin")) { reporter ->
                         val weights = fs.map { FileOps.size(it).coerceAtLeast(1L) }
                         val total = weights.sum()
                         var base = 0L
@@ -462,7 +478,7 @@ fun LibraryScreen(key: String, nav: NavController, main: MainViewModel) {
             runCatching { scanMedia(ctx, fs.map { it.path }) }
             busy = false; tick++
             dev.mahmoud.matixfiles.ui.Feedback.delete(ctx)
-            if (err != null) android.widget.Toast.makeText(ctx, "Failed: $err", android.widget.Toast.LENGTH_SHORT).show()
+            if (err != null) android.widget.Toast.makeText(ctx, FileOps.ltr("Failed: $err"), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 }
@@ -474,8 +490,8 @@ private fun FolderList(folders: List<FolderGroup>, loading: Boolean, onOpen: (Fo
         items(folders, key = { it.path }, contentType = { "folder" }) { g ->
             ListItem(
                 modifier = Modifier.combinedClickable(onClick = { onOpen(g) }, onLongClick = { onLong(g) }),
-                headlineContent = { Text(g.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                supportingContent = { Text("${g.files.size} item(s) • ${g.path}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                headlineContent = { Text(FileOps.ltr(g.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                supportingContent = { Text(FileOps.ltr("${FileOps.count(g.files.size, "item")} • ${g.path}"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingContent = { FileThumb(g.files.first(), 44) }
             )
         }
@@ -522,8 +538,8 @@ private fun FileCollection(
                 val on = f.path in selected
                 ListItem(
                     modifier = Modifier.combinedClickable(onClick = { click(f) }, onLongClick = { onToggle(f) }),
-                    headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(remember(f.path) { "${FileOps.formatSize(f.length())} • ${f.parent.orEmpty()}" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    headlineContent = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = { Text(remember(f.path) { FileOps.ltr("${FileOps.formatSize(f.length())} • ${f.parent.orEmpty()}") }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingContent = { FileThumb(f, 44) },
                     trailingContent = { if (selecting) Checkbox(on, null) },
                     colors = ListItemDefaults.colors(containerColor = if (on) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)

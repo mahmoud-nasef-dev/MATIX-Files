@@ -38,7 +38,9 @@ data class QueueItem(
     /** Part size in bytes that was chosen when the first part was sent (0 = not split). */
     @ColumnInfo(defaultValue = "0") val partSize: Long = 0L,
     /** Channel this item is sent to ("me" = Saved Messages). null = the channel selected when the upload runs. */
-    val chatId: String? = null
+    val chatId: String? = null,
+    /** True only for a manual upload that chose "Upload without encryption"; global setting stays unchanged. */
+    @ColumnInfo(defaultValue = "0") val skipEncryption: Boolean = false
 )
 
 /** One row per (file fingerprint, channel): the same file can be backed up to several channels. */

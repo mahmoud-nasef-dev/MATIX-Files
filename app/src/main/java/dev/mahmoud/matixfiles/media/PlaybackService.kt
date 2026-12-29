@@ -1,5 +1,7 @@
 package dev.mahmoud.matixfiles.media
 
+import dev.mahmoud.matixfiles.data.files.FileOps
+
 import dev.mahmoud.matixfiles.R
 
 import android.app.Notification
@@ -142,8 +144,8 @@ class PlaybackService : Service() {
         )
         val b = Notification.Builder(this, Notif.CH_PLAYBACK)
             .setSmallIcon(R.drawable.ic_stat_matix)
-            .setContentTitle(cur.nameWithoutExtension)
-            .setContentText("MATIX Files · ${music.index + 1} of ${music.playlist.size}")
+            .setContentTitle(FileOps.ltr(cur.nameWithoutExtension))
+            .setContentText(FileOps.ltr("MATIX Files · ${music.index + 1} of ${music.playlist.size}"))
             .setContentIntent(open)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)

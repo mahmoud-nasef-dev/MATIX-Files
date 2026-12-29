@@ -42,7 +42,7 @@ object Notif {
     fun build(ctx: Context, text: String): Notification =
         NotificationCompat.Builder(ctx, CH_TRANSFER)
             .setSmallIcon(R.drawable.ic_stat_matix)
-            .setContentTitle("MATIX Files").setContentText(text).setOngoing(true).build()
+            .setContentTitle("MATIX Files").setContentText(FileOps.ltr(text)).setOngoing(true).build()
 
     private fun wrap(n: Notification): ForegroundInfo =
         if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(ID_TRANSFER, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -53,15 +53,15 @@ object Notif {
     /** Upload notification with progress bar, file name, speed and time left. */
     fun progress(ctx: Context, s: TransferState): ForegroundInfo {
         val sizes = FileOps.formatSize(s.bytesDone) + " of " + FileOps.formatSize(s.bytesTotal)
-        val title = if (s.filesTotal > 0) "${s.label} ${minOf(s.filesDone + 1, s.filesTotal)} of ${s.filesTotal} · ${s.percent}%" else s.label
+        val title = FileOps.ltr(if (s.filesTotal > 0) "${s.label} ${minOf(s.filesDone + 1, s.filesTotal)} of ${s.filesTotal} · ${s.percent}%" else s.label)
         val line1 = if (s.fileName.isNotBlank()) s.fileName else "Preparing…"
-        val line2 = if (s.waitSec > 0) "Waiting ${s.waitSec}s before the next file (flood-wait protection)"
-        else "${TransferTracker.speedText(s.speedBps)} · ${TransferTracker.etaText(s.etaSec)} left"
+        val line2 = FileOps.ltr(if (s.waitSec > 0) "Waiting ${s.waitSec}s before the next file (flood-wait protection)"
+        else "${TransferTracker.speedText(s.speedBps)} · ${TransferTracker.etaText(s.etaSec)} left")
         val n = NotificationCompat.Builder(ctx, CH_TRANSFER)
             .setSmallIcon(R.drawable.ic_stat_matix)
             .setContentTitle(title)
-            .setContentText("$line1 · $line2")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$line1\n$line2\n$sizes"))
+            .setContentText(FileOps.ltr("$line1 · $line2"))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(FileOps.ltr("$line1\n$line2\n$sizes")))
             .setProgress(100, s.percent, s.bytesTotal <= 0)
             .setOnlyAlertOnce(true).setOngoing(true).build()
         return wrap(n)
@@ -109,19 +109,19 @@ object Intervals {
         val s = parseSeconds(text) ?: return "invalid"
         return when {
             s == 0L -> "no pause between uploads"
-            s % 3600L == 0L -> "${s / 3600L} hour(s) between uploads"
-            s % 60L == 0L -> "${s / 60L} minute(s) between uploads"
-            else -> "$s second(s) between uploads"
+            s % 3600L == 0L -> FileOps.ltr("${FileOps.count(s / 3600L, "hour")} between uploads")
+            s % 60L == 0L -> FileOps.ltr("${FileOps.count(s / 60L, "minute")} between uploads")
+            else -> FileOps.ltr("${FileOps.count(s, "second")} between uploads")
         }
     }
 
     fun describe(text: String): String {
         val m = parse(text) ?: return "invalid"
         return when {
-            m % 10_080L == 0L -> "every ${m / 10_080L} week(s)"
-            m % 1_440L == 0L -> "every ${m / 1_440L} day(s)"
-            m % 60L == 0L -> "every ${m / 60L} hour(s)"
-            else -> "every $m minute(s)"
+            m % 10_080L == 0L -> FileOps.ltr("every ${FileOps.count(m / 10_080L, "week")}")
+            m % 1_440L == 0L -> FileOps.ltr("every ${FileOps.count(m / 1_440L, "day")}")
+            m % 60L == 0L -> FileOps.ltr("every ${FileOps.count(m / 60L, "hour")}")
+            else -> FileOps.ltr("every ${FileOps.count(m, "minute")}")
         }
     }
 }
@@ -153,10 +153,19 @@ private suspend fun netConstraints(s: Settings, charging: Boolean): Constraints 
     .setRequiresCharging(charging).build()
 
 object Uploads {
-    /** @param only send to these channel keys ("me" = Saved Messages); null / empty = every ticked channel. */
-    suspend fun enqueue(ctx: Context, sl: ServiceLocator, files: List<File>, only: List<String>? = null) {
+    data class EnqueueResult(val queued: Int, val skippedEmpty: Int)
+
+    /**
+     * @param only send to these channel keys ("me" = Saved Messages); null / empty = every ticked channel.
+     * @param skipEncryption true only for a manual upload that chose "Upload without encryption"; does not change settings.
+     */
+    suspend fun enqueue(
+        ctx: Context, sl: ServiceLocator, files: List<File>, only: List<String>? = null,
+        skipEncryption: Boolean = false
+    ): EnqueueResult {
         val dao = sl.db.queueDao()
         var count = 0
+        var skippedEmpty = 0
         var bytes = 0L
         // Every ticked channel gets its own copy of the upload. No channel ticked: the destination from settings.
         BackupTargets.ensureSeeded(sl)
@@ -166,16 +175,26 @@ object Uploads {
             files.forEach { f ->
                 if (f.isDirectory) {
                     f.walkTopDown().filter { it.isFile }.forEach { c ->
+                        if (c.length() <= 0L) { skippedEmpty++; return@forEach }
                         val rel = c.parentFile!!.relativeTo(f.parentFile!!).path
-                        for (ch in chats) { dao.insert(QueueItem(path = c.path, relPath = rel, chatId = ch)); count++; bytes += c.length() }
+                        for (ch in chats) {
+                            dao.insert(QueueItem(path = c.path, relPath = rel, chatId = ch, skipEncryption = skipEncryption))
+                            count++; bytes += c.length()
+                        }
                     }
+                } else if (f.length() <= 0L) {
+                    skippedEmpty++
                 } else {
-                    for (ch in chats) { dao.insert(QueueItem(path = f.path, relPath = "", chatId = ch)); count++; bytes += f.length() }
+                    for (ch in chats) {
+                        dao.insert(QueueItem(path = f.path, relPath = "", chatId = ch, skipEncryption = skipEncryption))
+                        count++; bytes += f.length()
+                    }
                 }
             }
         }
         sl.transfers.extend(count, bytes)
-        kick(ctx, sl)
+        if (count > 0) kick(ctx, sl)
+        return EnqueueResult(count, skippedEmpty)
     }
 
     suspend fun kick(ctx: Context, sl: ServiceLocator) {
@@ -342,13 +361,19 @@ object UploadEngine {
                 val q = dao.nextPending() ?: break
                 val f = File(q.path)
                 val size = f.length()
-                if (!f.exists() || size <= 0L) {
+                if (!f.exists()) {
                     dao.update(q.copy(status = "FAILED", error = "File missing"))
                     tracker.startFile(q.id, f.name, 0L); tracker.finishFile(0L, false)
                     continue
                 }
-                // Encrypted upload: with the switch on, a file is only ever uploaded encrypted.
-                val encOn = sl.settings.encEnabled.first()
+                if (size <= 0L) {
+                    dao.update(q.copy(status = "FAILED", error = "File is empty (0 bytes)"))
+                    tracker.startFile(q.id, f.name, 0L); tracker.finishFile(0L, false)
+                    continue
+                }
+                // Encrypted upload: with the switch on, a file is only ever uploaded encrypted,
+                // unless this manual upload explicitly chose "Upload without encryption".
+                val encOn = sl.settings.encEnabled.first() && !q.skipEncryption
                 val encKey = if (encOn) sl.settings.encRing.first().activeKey() else null
                 if (encOn && encKey == null) {
                     dao.update(q.copy(status = "FAILED", error = "Encrypted upload is on but no encryption key is set. Open Settings → Encrypted upload to create/import a key, or turn encrypted upload off."))
@@ -561,7 +586,7 @@ object DbBackupJob {
                 plain.inputStream().buffered().use { input -> Crypto.encryptStream(input, enc) }
             }
             val uploaded = sl.db.tgDao().count()
-            val caption = "MATIX Files encrypted upload database · ${java.text.SimpleDateFormat("dd MMM yyyy HH:mm", java.util.Locale.US).format(java.util.Date())} · $uploaded files"
+            val caption = FileOps.ltr("MATIX Files encrypted upload database · ${java.text.SimpleDateFormat("dd MMM yyyy HH:mm", java.util.Locale.US).format(java.util.Date())} · ${FileOps.count(uploaded, "file")}")
             val targets = sl.db.targetDao().list()
             // no channel ticked yet: use the single destination from settings, like before
             val chats = if (targets.isEmpty()) listOf("" to "the destination chat") else targets.map { it.chatId to it.title }
@@ -675,9 +700,9 @@ object TelegramReconcile {
 
         fun describe(): String {
             val parts = ArrayList<String>()
-            if (added > 0) parts += "$added new file(s) found"
+            if (added > 0) parts += "${FileOps.count(added, "new file", "new files")} found"
             if (removed > 0) parts += "$removed removed (deleted in Telegram)"
-            if (backupRemoved > 0) parts += "$backupRemoved stale backup record(s) cleared"
+            if (backupRemoved > 0) parts += "${FileOps.count(backupRemoved, "stale backup record")} cleared"
             if (parts.isEmpty()) parts += "Already up to date with Telegram"
             var msg = parts.joinToString(", ")
             if (errors.isNotEmpty()) msg += ". Could not refresh: " + errors.joinToString("; ")

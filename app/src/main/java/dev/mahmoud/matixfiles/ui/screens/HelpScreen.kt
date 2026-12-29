@@ -2,6 +2,7 @@
 
 package dev.mahmoud.matixfiles.ui.screens
 
+import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.ui.icons.LucideIcons
 
 import androidx.compose.foundation.layout.*
@@ -86,8 +87,8 @@ fun HelpScreen(nav: NavController) {
             items(sections) { (title, body) ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(body.trim(), style = MaterialTheme.typography.bodyMedium)
+                        Text(FileOps.ltr(title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(FileOps.ltr(body.trim()), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }

@@ -2,6 +2,7 @@
 
 package dev.mahmoud.matixfiles.ui.screens
 
+import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.ui.icons.LucideIcons
 
 import androidx.compose.foundation.layout.*
@@ -67,8 +68,8 @@ private fun PrivacyText(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         privacySections.forEach { (title, body) ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(FileOps.ltr(title), style = MaterialTheme.typography.titleMedium)
+                Text(FileOps.ltr(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -91,7 +92,7 @@ fun PrivacyAgreeScreen(onAgree: () -> Unit, onDecline: () -> Unit) {
                 VxLogoMark(size = 48.dp)
                 Column {
                     Text("MATIX Files", style = MaterialTheme.typography.titleLarge)
-                    Text("Your Files. Your Cloud. Your Control.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(dev.mahmoud.matixfiles.data.files.FileOps.ltr("Your Files. Your Cloud. Your Control."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -106,8 +107,8 @@ fun PrivacyAgreeScreen(onAgree: () -> Unit, onDecline: () -> Unit) {
                         Row(horizontalArrangement = Arrangement.spacedBy(VxSpace.md), verticalAlignment = Alignment.Top) {
                             VxBadge(icon = item.icon, lightColor = item.colors.first, baseColor = item.colors.second, size = 44.dp)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(item.title, style = MaterialTheme.typography.titleSmall)
-                                Text(item.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(FileOps.ltr(item.title), style = MaterialTheme.typography.titleSmall)
+                                Text(FileOps.ltr(item.body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }

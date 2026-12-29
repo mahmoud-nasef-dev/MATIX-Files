@@ -81,7 +81,7 @@ object RestoreManager {
     private fun finishedNotification(ctx: Context, text: String) {
         val n = Notification.Builder(ctx, Notif.CH_TRANSFER)
             .setSmallIcon(R.drawable.ic_stat_matix)
-            .setContentTitle("MATIX Files restore").setContentText(text).setAutoCancel(true).build()
+            .setContentTitle("MATIX Files restore").setContentText(FileOps.ltr(text)).setAutoCancel(true).build()
         runCatching { ctx.getSystemService(NotificationManager::class.java).notify(1002, n) }
     }
 
@@ -168,7 +168,7 @@ object RestoreManager {
             dir.mkdirs()
             val total = if (enc) g.parts.sumOf { VxCrypt.plainSize(it.fileSize) } else g.parts.sumOf { it.fileSize }
             val target = File(dir, name)
-            tracker.nameNow("$name (${g.parts.size} parts)")
+            tracker.nameNow("$name (${FileOps.count(g.parts.size, "part")})")
             if (target.exists() && target.length() == total) { tracker.addBytes(g.parts.sumOf { it.fileSize }); ok.incrementAndGet(); tracker.unitDone(); return }
             val tmp = File(dir, "$name.vxtmp")
             val partDir = File(ctx.cacheDir, "restore").apply { mkdirs() }
@@ -235,8 +235,8 @@ class RestoreService : Service() {
         )
         return Notification.Builder(this, Notif.CH_TRANSFER)
             .setSmallIcon(R.drawable.ic_stat_matix)
-            .setContentTitle(title).setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentTitle(FileOps.ltr(title)).setContentText(FileOps.ltr(text))
+            .setStyle(Notification.BigTextStyle().bigText(FileOps.ltr(text)))
             .setProgress(100, percent, indeterminate)
             .setOnlyAlertOnce(true).setOngoing(true)
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel), "Cancel", cancel).build())
@@ -276,10 +276,10 @@ class RestoreService : Service() {
             while (isActive) {
                 val s = sl.restores.state.value
                 if (s.active) {
-                    val title = "Restoring ${minOf(s.filesDone + 1, maxOf(s.filesTotal, 1))} of ${s.filesTotal} · ${s.percent}%"
-                    val text = (if (s.fileName.isNotBlank()) s.fileName + "\n" else "") +
+                    val title = FileOps.ltr("Restoring ${minOf(s.filesDone + 1, maxOf(s.filesTotal, 1))} of ${s.filesTotal} · ${s.percent}%")
+                    val text = FileOps.ltr((if (s.fileName.isNotBlank()) s.fileName + "\n" else "") +
                         "${TransferTracker.speedText(s.speedBps)} · ${TransferTracker.etaText(s.etaSec)} left\n" +
-                        "${FileOps.formatSize(s.bytesDone)} of ${FileOps.formatSize(s.bytesTotal)}"
+                        "${FileOps.formatSize(s.bytesDone)} of ${FileOps.formatSize(s.bytesTotal)}")
                     show(build(title, text, s.percent, s.bytesTotal <= 0))
                 }
                 delay(1000)

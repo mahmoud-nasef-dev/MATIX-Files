@@ -73,7 +73,7 @@ fun CacheCleanerScreen(nav: NavController) {
                 is CacheState.Error -> {
                     Card(Modifier.fillMaxWidth().padding(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(s.msg, color = MaterialTheme.colorScheme.onErrorContainer)
+                            Text(FileOps.ltr(s.msg), color = MaterialTheme.colorScheme.onErrorContainer)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton({ CacheCleaner.reset(); CacheCleaner.scan(ctx) }) { Text("Try again") }
                                 if (s.needsAccess) {
@@ -91,8 +91,8 @@ fun CacheCleanerScreen(nav: NavController) {
                 )
                 is CacheState.Done -> {
                     Summary(
-                        title = "Cleaned " + formatSize((s.before - s.after).coerceAtLeast(0)),
-                        sub = "Before ${formatSize(s.before)}  →  after ${formatSize(s.after)}  •  ${s.apps.count { it.freed > 0 }} of ${s.apps.size} apps cleaned",
+                        title = FileOps.ltr("Cleaned " + formatSize((s.before - s.after).coerceAtLeast(0))),
+                        sub = FileOps.ltr("Before ${formatSize(s.before)}  →  after ${formatSize(s.after)}  •  ${s.apps.count { it.freed > 0 }} of ${FileOps.count(s.apps.size, "app")} cleaned"),
                         action = { OutlinedButton({ CacheCleaner.reset(); CacheCleaner.scan(ctx) }) { Text("Scan again") } }
                     )
                     AppList(s.apps, cleaned = true)
@@ -123,7 +123,7 @@ private fun ReadyView(s: CacheState.Ready, canClean: Boolean, onClean: (Set<Stri
     )
     Summary(
         title = formatSize(selSize),
-        sub = "${sel.size} of ${s.apps.size} apps selected",
+        sub = FileOps.ltr("${sel.size} of ${FileOps.count(s.apps.size, "app")} selected"),
         action = {
             Button(enabled = sel.isNotEmpty() && selSize > 0 && canClean, onClick = { onClean(sel) }) {
                 Icon(LucideIcons.CleaningServices, null); Spacer(Modifier.width(8.dp)); Text("Clean selected")
@@ -134,9 +134,9 @@ private fun ReadyView(s: CacheState.Ready, canClean: Boolean, onClean: (Set<Stri
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        FilterChip(filter == 0, { filter = 0 }, label = { Text("All (${s.apps.size})") })
-        FilterChip(filter == 1, { filter = 1 }, label = { Text("User ($userCount)") })
-        FilterChip(filter == 2, { filter = 2 }, label = { Text("System ($sysCount)") })
+        FilterChip(filter == 0, { filter = 0 }, label = { Text(FileOps.ltr("All (${s.apps.size})")) })
+        FilterChip(filter == 1, { filter = 1 }, label = { Text(FileOps.ltr("User ($userCount)")) })
+        FilterChip(filter == 2, { filter = 2 }, label = { Text(FileOps.ltr("System ($sysCount)")) })
     }
     Row(
         Modifier.fillMaxWidth().clickable(enabled = shown.isNotEmpty()) {
@@ -163,11 +163,11 @@ private fun ReadyView(s: CacheState.Ready, canClean: Boolean, onClean: (Set<Stri
             ListItem(
                 modifier = Modifier.clickable { sel = if (checked) sel - a.pkg else sel + a.pkg },
                 leadingContent = { AppIcon(a.pkg) },
-                headlineContent = { Text(a.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                supportingContent = { Text((if (a.system) "System • " else "") + a.pkg, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                headlineContent = { Text(FileOps.ltr(a.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                supportingContent = { Text(FileOps.ltr((if (a.system) "System • " else "") + a.pkg), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 trailingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(formatSize(a.before), style = MaterialTheme.typography.labelLarge)
+                        Text(FileOps.ltr(formatSize(a.before)), style = MaterialTheme.typography.labelLarge)
                         Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
                     }
                 }
@@ -194,7 +194,7 @@ private fun AccessCard(nav: NavController) {
 @Composable
 private fun Busy(text: String, progress: Float?) {
     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text, style = MaterialTheme.typography.titleSmall)
+        Text(FileOps.ltr(text), style = MaterialTheme.typography.titleSmall)
         if (progress == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ progress }, Modifier.fillMaxWidth())
         Text("This goes on in the background. You can leave this screen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -204,8 +204,8 @@ private fun Busy(text: String, progress: Float?) {
 private fun Summary(title: String, sub: String, action: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(16.dp, 8.dp)) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
-            Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(FileOps.ltr(title), style = MaterialTheme.typography.headlineMedium)
+            Text(FileOps.ltr(sub), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             action()
         }
@@ -222,17 +222,19 @@ private fun AppList(apps: List<AppCache>, cleaned: Boolean) {
         items(apps, key = { it.pkg }, contentType = { "row" }) { a ->
             ListItem(
                 leadingContent = { AppIcon(a.pkg) },
-                headlineContent = { Text(a.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                headlineContent = { Text(FileOps.ltr(a.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 supportingContent = {
                     Text(
-                        if (!cleaned) a.pkg
-                        else if (a.freed > 0) "Had ${formatSize(a.before)}  •  cleaned ${formatSize(a.freed)}"
-                        else "Had ${formatSize(a.before)}  •  could not be cleaned",
+                        FileOps.ltr(
+                            if (!cleaned) a.pkg
+                            else if (a.freed > 0) "Had ${formatSize(a.before)}  •  cleaned ${formatSize(a.freed)}"
+                            else "Had ${formatSize(a.before)}  •  could not be cleaned"
+                        ),
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 },
                 trailingContent = {
-                    if (!cleaned) Text(formatSize(a.before), style = MaterialTheme.typography.labelLarge)
+                    if (!cleaned) Text(FileOps.ltr(formatSize(a.before)), style = MaterialTheme.typography.labelLarge)
                     else if (a.freed > 0) Icon(LucideIcons.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
                     else Icon(LucideIcons.RemoveCircleOutline, null, tint = MaterialTheme.colorScheme.outline)
                 }

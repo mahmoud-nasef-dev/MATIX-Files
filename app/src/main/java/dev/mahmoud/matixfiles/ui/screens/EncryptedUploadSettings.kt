@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.mahmoud.matixfiles.ServiceLocator
+import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.security.EncKeyring
 import dev.mahmoud.matixfiles.security.KeystoreFile
 import dev.mahmoud.matixfiles.security.VxCrypt
@@ -56,7 +57,7 @@ internal fun EncryptedCountdownDialog(onDismiss: () -> Unit, onConfirm: () -> Un
                     fontStyle = FontStyle.Italic, style = MaterialTheme.typography.titleLarge
                 )
                 if (countdown > 0) {
-                    Text("Read this carefully. You can continue in $countdown s.", style = MaterialTheme.typography.bodyMedium)
+                    Text(FileOps.ltr("Read this carefully. You can continue in $countdown s."), style = MaterialTheme.typography.bodyMedium)
                     LinearProgressIndicator(progress = { (10 - countdown) / 10f }, modifier = Modifier.fillMaxWidth())
                 }
             }
@@ -87,7 +88,7 @@ internal fun EncryptedUploadControls(sl: ServiceLocator) {
     var countdown by remember { mutableIntStateOf(10) }
     var importText by remember { mutableStateOf<String?>(null) }
 
-    fun toast(t: String) = Toast.makeText(ctx, t, Toast.LENGTH_LONG).show()
+    fun toast(t: String) = Toast.makeText(ctx, FileOps.ltr(t), Toast.LENGTH_LONG).show()
 
     var showPicker by remember { mutableStateOf(false) }
     if (showPicker) InAppFilePicker("Choose your keystore file", multi = false, onDismiss = { showPicker = false }) { f ->
@@ -127,7 +128,7 @@ internal fun EncryptedUploadControls(sl: ServiceLocator) {
         style = MaterialTheme.typography.bodySmall
     )
     if (active != null) {
-        Text("Active key id: ${active.kid}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(FileOps.ltr("Active key id: ${active.kid}"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             "Back up the keystore file now. Without it (and its password) encrypted uploads can never be opened again.",
             style = MaterialTheme.typography.bodySmall
@@ -135,11 +136,11 @@ internal fun EncryptedUploadControls(sl: ServiceLocator) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             OutlinedButton({
                 runCatching { saveKeystoreCopy(active) }
-                    .onSuccess { toast("Saved: ${it.path}") }.onFailure { toast("Cannot save: ${it.message}") }
+                    .onSuccess { toast(FileOps.ltr("Saved: ${it.path}")) }.onFailure { toast(FileOps.ltr("Cannot save: ${it.message}")) }
             }) { Text("Save keystore copy") }
             OutlinedButton({
                 runCatching { saveKeystoreCopy(active) }
-                    .onSuccess { sendViaOtherApps(ctx, listOf(it)) }.onFailure { toast("Cannot save: ${it.message}") }
+                    .onSuccess { sendViaOtherApps(ctx, listOf(it)) }.onFailure { toast(FileOps.ltr("Cannot save: ${it.message}")) }
             }) { Text("Share keystore") }
         }
     }
@@ -175,7 +176,7 @@ internal fun EncryptedUploadControls(sl: ServiceLocator) {
                     )
                     if (countdown > 0) {
                         Text(
-                            "Read this carefully. You can continue in $countdown s.",
+                            FileOps.ltr("Read this carefully. You can continue in $countdown s."),
                             style = MaterialTheme.typography.bodyMedium
                         )
                         LinearProgressIndicator(

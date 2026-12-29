@@ -33,8 +33,8 @@ class CompressWorker(private val ctx: Context, params: WorkerParameters) : Corou
         val cancel = WorkManager.getInstance(ctx).createCancelPendingIntent(id)
         val note = NotificationCompat.Builder(ctx, Notif.CH_TRANSFER)
             .setSmallIcon(R.drawable.ic_stat_matix)
-            .setContentTitle("Compressing ${minOf(i + 1, n)} of $n")
-            .setContentText(if (name.isBlank()) "Preparing…" else "$name · $pct%")
+            .setContentTitle(FileOps.ltr("Compressing ${minOf(i + 1, n)} of $n"))
+            .setContentText(FileOps.ltr(if (name.isBlank()) "Preparing…" else "$name · $pct%"))
             .setProgress(100, pct, name.isBlank())
             .setOngoing(true).setOnlyAlertOnce(true)
             .addAction(0, "Cancel", cancel)
@@ -96,7 +96,7 @@ class CompressWorker(private val ctx: Context, params: WorkerParameters) : Corou
                        else "$ok of $total compressed · saved ${FileOps.formatSize(maxOf(saved, 0))}"
             val n = NotificationCompat.Builder(ctx, Notif.CH_TRANSFER)
                 .setSmallIcon(R.drawable.ic_stat_matix)
-                .setContentTitle("Compression finished").setContentText(text).setAutoCancel(true).build()
+                .setContentTitle(FileOps.ltr("Compression finished")).setContentText(FileOps.ltr(text)).setAutoCancel(true).build()
             NotificationManagerCompat.from(ctx).notify(NOTE_ID + 1, n)
         }
     }

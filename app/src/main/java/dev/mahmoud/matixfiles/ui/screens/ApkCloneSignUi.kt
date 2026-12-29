@@ -75,11 +75,11 @@ internal fun CloneApkDialog(source: CloneSource, onDismiss: () -> Unit) {
             Column {
                 when {
                     result != null -> {
-                        Text("Clone ready: ${result!!.name}")
+                        Text(FileOps.ltr("Clone ready: ${result!!.name}"))
                         Text(
-                            "Saved in Download/VaultX_APKs · ${FileOps.formatSize(result!!.length())}\n" +
+                            FileOps.ltr("Saved in Download/VaultX_APKs · ${FileOps.formatSize(result!!.length())}\n" +
                                 "It installs beside the original with its own data. Apps that check their " +
-                                "signature or Play Integrity may refuse to run as a clone.",
+                                "signature or Play Integrity may refuse to run as a clone."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 8.dp)
@@ -87,11 +87,11 @@ internal fun CloneApkDialog(source: CloneSource, onDismiss: () -> Unit) {
                     }
                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator()
-                        Text(progress!!, Modifier.padding(start = 16.dp))
+                        Text(FileOps.ltr(progress!!), Modifier.padding(start = 16.dp))
                     }
                     else -> {
                         Text(
-                            "Original: ${source.label}${oldPkg?.let { " ($it)" } ?: ""}" +
+                            FileOps.ltr("Original: ${source.label}${oldPkg?.let { " ($it)" } ?: ""}") +
                                 if (source.split) "\nThis app is split into several APKs; cloning split apps is not supported yet." else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -106,7 +106,7 @@ internal fun CloneApkDialog(source: CloneSource, onDismiss: () -> Unit) {
                             newPkg, { newPkg = it }, singleLine = true,
                             label = { Text("New package name") },
                             isError = pkgError != null,
-                            supportingText = pkgError?.let { { Text(it) } },
+                            supportingText = pkgError?.let { { Text(FileOps.ltr(it)) } },
                             modifier = Modifier.fillMaxWidth()
                         )
                         VxRedWarning(
@@ -121,7 +121,7 @@ internal fun CloneApkDialog(source: CloneSource, onDismiss: () -> Unit) {
                             modifier = Modifier.padding(top = 8.dp)
                         )
                         error?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+                            Text(FileOps.ltr(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
                         }
                     }
                 }
@@ -185,11 +185,11 @@ internal fun SignApkDialog(apk: File, onDismiss: () -> Unit) {
             Column {
                 when {
                     result != null -> {
-                        Text("Signed APK ready: ${result!!.name}")
+                        Text(FileOps.ltr("Signed APK ready: ${result!!.name}"))
                         Text(
-                            "${FileOps.formatSize(result!!.length())} · schemes ${schemes.label}\n" +
+                            FileOps.ltr("${FileOps.formatSize(result!!.length())} · schemes ${schemes.label}\n" +
                                 "Signed with the MATIX Files key, so it installs as a new app or updates an app " +
-                                "previously signed with the same MATIX Files key — not over the original signature.",
+                                "previously signed with the same MATIX Files key — not over the original signature."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 8.dp)
@@ -197,10 +197,10 @@ internal fun SignApkDialog(apk: File, onDismiss: () -> Unit) {
                     }
                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator()
-                        Text(progress!!, Modifier.padding(start = 16.dp))
+                        Text(FileOps.ltr(progress!!), Modifier.padding(start = 16.dp))
                     }
                     else -> {
-                        Text(apk.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(FileOps.ltr(apk.name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(8.dp))
                         SchemeRow("V1 (JAR signing, old Android)", v1) { v1 = it }
                         SchemeRow("V2 (Android 7+)", v2) { v2 = it }
@@ -218,7 +218,7 @@ internal fun SignApkDialog(apk: File, onDismiss: () -> Unit) {
                             modifier = Modifier.padding(top = 8.dp)
                         )
                         error?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+                            Text(FileOps.ltr(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
                         }
                     }
                 }
@@ -264,6 +264,6 @@ internal fun SignApkDialog(apk: File, onDismiss: () -> Unit) {
 private fun SchemeRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked, onChange)
-        Text(label)
+        Text(FileOps.ltr(label))
     }
 }

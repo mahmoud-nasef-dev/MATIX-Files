@@ -97,7 +97,7 @@ object ApkSplitMerge {
                 }
                 require(hasBase) { "No base.apk inside the bundle, so there is nothing to merge the splits into." }
 
-                onProgress("Merging ${moduleFiles.size} APKs…")
+                onProgress("Merging ${FileOps.count(moduleFiles.size, "APK", "APKs")}…")
                 coroutineContext.ensureActive()
                 val b = ApkBundle()
                 apkBundle = b

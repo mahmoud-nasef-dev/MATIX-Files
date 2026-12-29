@@ -37,9 +37,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.navigation.NavController
@@ -49,6 +51,7 @@ import dev.mahmoud.matixfiles.data.db.VaultItem
 import dev.mahmoud.matixfiles.data.files.ApkManager
 import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.data.files.PrivilegedAccess
+import dev.mahmoud.matixfiles.data.files.WhatsAppBackupProtection
 import dev.mahmoud.matixfiles.security.Crypto
 import dev.mahmoud.matixfiles.ui.externalOpen
 import dev.mahmoud.matixfiles.work.FileOpProgress
@@ -81,7 +84,7 @@ import java.util.concurrent.atomic.AtomicLongArray
 
 @Composable
 private fun Bar(title: String, nav: NavController, actions: @Composable RowScope.() -> Unit = {}) {
-    TopAppBar(title = { Text(title) }, navigationIcon = { IconButton({ nav.popBackStack() }) { Icon(LucideIcons.ArrowBack, "Back") } }, actions = actions)
+    TopAppBar(title = { Text(FileOps.ltr(title)) }, navigationIcon = { IconButton({ nav.popBackStack() }) { Icon(LucideIcons.ArrowBack, "Back") } }, actions = actions)
 }
 
 // ---------------- Recycle bin ----------------
@@ -101,7 +104,7 @@ fun TrashScreen(nav: NavController) {
                     kotlinx.coroutines.runBlocking { sl.trash.empty(reporter) }
                 }
             }.onFailure { e ->
-                withContext(Dispatchers.Main) { Toast.makeText(ctx, e.message ?: "Failed", Toast.LENGTH_LONG).show() }
+                withContext(Dispatchers.Main) { Toast.makeText(ctx, FileOps.ltr(e.message ?: "Failed"), Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -113,7 +116,7 @@ fun TrashScreen(nav: NavController) {
                     kotlinx.coroutines.runBlocking { sl.trash.deleteForever(item, reporter) }
                 }
             }.onFailure { e ->
-                withContext(Dispatchers.Main) { Toast.makeText(ctx, e.message, Toast.LENGTH_LONG).show() }
+                withContext(Dispatchers.Main) { Toast.makeText(ctx, FileOps.ltr(e.message ?: "Failed"), Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -126,18 +129,18 @@ fun TrashScreen(nav: NavController) {
         LazyColumn {
             items(items, key = { it.id }, contentType = { "row" }) { i ->
                 ListItem(
-                    headlineContent = { Text(i.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text("${FileOps.formatSize(i.size)} • from ${i.originalPath.substringBeforeLast('/')}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    headlineContent = { Text(FileOps.ltr(i.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = { Text(FileOps.ltr("${FileOps.formatSize(i.size)} • from ${i.originalPath.substringBeforeLast('/')}"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     trailingContent = {
                         Row {
                             IconButton({
                                 scope.launch(Dispatchers.IO) {
                                     runCatching {
-                                        FileOpProgress.run(ctx, "Restoring", "Restored ${i.name}") { reporter ->
+                                        FileOpProgress.run(ctx, "Restoring", FileOps.ltr("Restored ${i.name}")) { reporter ->
                                             kotlinx.coroutines.runBlocking { sl.trash.restore(i, reporter) }
                                         }
                                     }.onFailure { e ->
-                                        withContext(Dispatchers.Main) { Toast.makeText(ctx, e.message, Toast.LENGTH_LONG).show() }
+                                        withContext(Dispatchers.Main) { Toast.makeText(ctx, FileOps.ltr(e.message ?: "Failed"), Toast.LENGTH_LONG).show() }
                                     }
                                 }
                             }) { Icon(LucideIcons.Restore, "Restore") }
@@ -150,12 +153,12 @@ fun TrashScreen(nav: NavController) {
 
     if (confirmEmpty) {
         val count = items.size
-        val countLabel = if (count == 1) "1 item" else "$count items"
+        val countLabel = FileOps.count(count, "item")
         val totalSize = items.sumOf { it.size }
         AlertDialog(
             onDismissRequest = { confirmEmpty = false },
             title = { Text("Empty recycle bin?") },
-            text = { Text("Permanently delete $countLabel (${FileOps.formatSize(totalSize)})? This cannot be undone.") },
+            text = { Text(FileOps.ltr("Permanently delete $countLabel (${FileOps.formatSize(totalSize)})? This cannot be undone.")) },
             confirmButton = {
                 TextButton({
                     confirmEmpty = false
@@ -170,7 +173,7 @@ fun TrashScreen(nav: NavController) {
         AlertDialog(
             onDismissRequest = { deleteForeverItem = null },
             title = { Text("Delete forever?") },
-            text = { Text("Permanently delete \"${item.name}\" (${FileOps.formatSize(item.size)})? This cannot be undone.") },
+            text = { Text(FileOps.ltr("Permanently delete \"${item.name}\" (${FileOps.formatSize(item.size)})? This cannot be undone.")) },
             confirmButton = {
                 TextButton({
                     deleteForeverItem = null
@@ -224,21 +227,21 @@ fun VaultScreen(nav: NavController) {
         LazyColumn {
             items(items, key = { it.id }, contentType = { "row" }) { i ->
                 ListItem(
-                    headlineContent = { Text(i.originalName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(FileOps.formatSize(i.size)) },
+                    headlineContent = { Text(FileOps.ltr(i.originalName), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = { Text(FileOps.ltr(FileOps.formatSize(i.size))) },
                     trailingContent = {
                         Row {
                             IconButton({
                                 scope.launch {
                                     runCatching { decryptTo(i, File(ctx.cacheDir, "vault_tmp")) }
-                                        .onSuccess { externalOpen(ctx, it) }.onFailure { Toast.makeText(ctx, it.message, Toast.LENGTH_LONG).show() }
+                                        .onSuccess { externalOpen(ctx, it) }.onFailure { Toast.makeText(ctx, FileOps.ltr(it.message ?: "Failed"), Toast.LENGTH_LONG).show() }
                                 }
                             }) { Icon(LucideIcons.OpenInNew, "Open") }
                             IconButton({
                                 scope.launch {
                                     val out = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "VaultX_Export")
-                                    runCatching { decryptTo(i, out) }.onSuccess { Toast.makeText(ctx, "Exported to ${it.path}", Toast.LENGTH_LONG).show() }
-                                        .onFailure { Toast.makeText(ctx, it.message, Toast.LENGTH_LONG).show() }
+                                    runCatching { decryptTo(i, out) }.onSuccess { Toast.makeText(ctx, FileOps.ltr("Exported to ${it.path}"), Toast.LENGTH_LONG).show() }
+                                        .onFailure { Toast.makeText(ctx, FileOps.ltr(it.message ?: "Failed"), Toast.LENGTH_LONG).show() }
                                 }
                             }) { Icon(LucideIcons.Download, "Export") }
                             IconButton({ scope.launch(Dispatchers.IO) { File(dir, i.storedName).delete(); sl.db.vaultDao().delete(i) } }) { Icon(LucideIcons.Delete, "Delete") }
@@ -255,7 +258,7 @@ fun VaultScreen(nav: NavController) {
 @Composable
 internal fun VxRedWarning(text: String, modifier: Modifier = Modifier) {
     Text(
-        text,
+        FileOps.ltr(text),
         modifier = modifier,
         color = Color(0xFFD50000),
         fontWeight = FontWeight.Bold,
@@ -529,28 +532,23 @@ private suspend fun scanAnalyzerApps(ctx: Context): Pair<List<AnalyzerApp>, Bool
     apps to exact
 }
 
-private fun scanWhatsAppBackups(root: File): List<File> {
-    val dirs = listOf(
-        File(root, "Android/media/com.whatsapp/WhatsApp/Databases"),
-        File(root, "WhatsApp/Databases"),
-        File(root, "Android/media/com.whatsapp.w4b/WhatsApp Business/Databases"),
-        File(root, "WhatsApp Business/Databases")
-    )
-    val out = mutableListOf<File>()
-    for (dir in dirs) {
-        val files = dir.listFiles()?.filter { it.isFile } ?: continue
-        val current = files.filter { f ->
-            f.name.startsWith("msgstore.db.crypt") && !f.name.startsWith("msgstore-")
+private fun scanWhatsAppBackups(root: File): List<File> =
+    WhatsAppBackupProtection.oldBackups(root)
+
+private val packageNameRe = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
+
+/** Junk suggestions are only shown when the owning app/source is identifiable from the path. */
+private fun hasKnownSource(file: File): Boolean {
+    val segs = file.path.replace('\\', '/').split('/')
+    for (i in 0..segs.lastIndex - 2) {
+        if (segs[i] == "Android" && segs[i + 1] in setOf("data", "media", "obb")) {
+            if (packageNameRe.matches(segs[i + 2])) return true
         }
-        val dated = files.filter { it.name.startsWith("msgstore-") && it.name.contains(".db.crypt") }
-            .sortedByDescending { it.lastModified() }
-        val keepNewestDated = dated.firstOrNull()
-        dated.drop(1).forEach { candidate ->
-            if (current.none { it.path == candidate.path } && candidate.path != keepNewestDated?.path) out += candidate
-        }
-        // Never propose current backups.
     }
-    return out.distinctBy { it.path }.filter { it.exists() }
+    for (i in 1..segs.lastIndex) {
+        if (segs[i] == ".thumbnails" && segs[i - 1] in setOf("DCIM", "Pictures")) return true
+    }
+    return false
 }
 
 private fun scanWhatsAppForgottenMedia(root: File, removed: Set<String>): List<AnalyzerFile> {
@@ -627,7 +625,8 @@ private fun AnalyzerEntryRow(
     checked: Boolean,
     onChecked: (Boolean) -> Unit,
     onClick: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    protected: Boolean = false
 ) {
     val frac = if (maxSize > 0L && entry.size > 0L) (entry.size.toFloat() / maxSize).coerceIn(0.02f, 1f) else 0f
     Row(
@@ -658,11 +657,13 @@ private fun AnalyzerEntryRow(
                 )
             }
             Column(Modifier.padding(start = 6.dp, top = 2.dp, bottom = 2.dp)) {
-                Text(entry.file.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+                Text(FileOps.ltr(entry.file.name), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (entry.isDir) "${entry.items} items (${FileOps.formatSize(entry.size)})"
-                    else FileOps.formatSize(entry.size),
+                    FileOps.ltr(
+                        if (entry.isDir) "${FileOps.count(entry.items, "item")} (${FileOps.formatSize(entry.size)})"
+                        else FileOps.formatSize(entry.size)
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -672,8 +673,16 @@ private fun AnalyzerEntryRow(
             Text(FileOps.ltr(dateFmt.format(Date(entry.modified))), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Checkbox(checked, onChecked)
-        IconButton(onDelete) { Icon(LucideIcons.Delete, "Move to recycle bin") }
+        if (protected) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(LucideIcons.Lock, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(4.dp))
+                Text("Protected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
+        } else {
+            Checkbox(checked, onChecked)
+            IconButton(onDelete) { Icon(LucideIcons.Delete, "Move to recycle bin") }
+        }
     }
 }
 
@@ -713,6 +722,7 @@ fun AnalyzerScreen(nav: NavController) {
     var selectedLarge by remember { mutableStateOf<Set<String>>(emptySet()) }
     var confirmLarge by remember { mutableStateOf<List<AnalyzerFile>?>(null) }
     var waBackups by remember { mutableStateOf<List<File>>(emptyList()) }
+    var waProtected by remember { mutableStateOf<List<File>>(emptyList()) }
     var waMedia by remember { mutableStateOf<List<AnalyzerFile>>(emptyList()) }
     var confirmWa by remember { mutableStateOf<List<File>?>(null) }
 
@@ -759,7 +769,7 @@ fun AnalyzerScreen(nav: NavController) {
             } catch (_: CancellationException) {
                 Toast.makeText(ctx, "Scan cancelled", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(ctx, "Scan failed: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, FileOps.ltr("Scan failed: ${e.message}"), Toast.LENGTH_LONG).show()
             } finally {
                 scanning = false
                 scanJob = null
@@ -769,16 +779,17 @@ fun AnalyzerScreen(nav: NavController) {
 
     /** One progress notification for the whole batch, however many rows were checked. */
     fun trashAll(fs: List<File>, report: Boolean = false) {
-        if (fs.isEmpty()) return
+        val safeFs = fs.filterNot { WhatsAppBackupProtection.isProtected(it) }
+        if (safeFs.isEmpty()) return
         scope.launch {
             val done = mutableListOf<String>()
             val r = withContext(Dispatchers.IO) {
                 runCatching {
-                    FileOpProgress.run(ctx, "Moving to recycle bin", "Moved ${fs.size} item(s) to recycle bin") { reporter ->
-                        val weights = fs.map { FileOps.size(it).coerceAtLeast(1L) }
+                    FileOpProgress.run(ctx, "Moving to recycle bin", FileOps.ltr("Moved ${FileOps.count(safeFs.size, "item")} to recycle bin")) { reporter ->
+                        val weights = safeFs.map { FileOps.size(it).coerceAtLeast(1L) }
                         val total = weights.sum()
                         var base = 0L
-                        fs.forEachIndexed { i, f ->
+                        safeFs.forEachIndexed { i, f ->
                             reporter.check(f.name)
                             val sub = reporter.sub(base, weights[i], total)
                             kotlinx.coroutines.runBlocking { sl.trash.trash(f, sub, weights[i]) }
@@ -795,11 +806,11 @@ fun AnalyzerScreen(nav: NavController) {
                 checkedEntries = checkedEntries - done.toSet()
                 selectedLarge = selectedLarge - done.toSet()
             }
-            val msg = when {
-                r.isSuccess -> "Moved ${done.size} item(s) to recycle bin"
-                done.isNotEmpty() -> "Moved ${done.size} of ${fs.size} item(s) to recycle bin. Some failed: ${r.exceptionOrNull()?.message ?: "unknown error"}"
+            val msg = FileOps.ltr(when {
+                r.isSuccess -> "Moved ${FileOps.count(done.size, "item")} to recycle bin"
+                done.isNotEmpty() -> "Moved ${done.size} of ${FileOps.count(safeFs.size, "item")} to recycle bin. Some failed: ${r.exceptionOrNull()?.message ?: "unknown error"}"
                 else -> "Could not delete: ${r.exceptionOrNull()?.message ?: "unknown error"}"
-            }
+            })
             if (report || r.isFailure) Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
         }
     }
@@ -859,12 +870,21 @@ fun AnalyzerScreen(nav: NavController) {
     }
     LaunchedEffect(result, removed, selectedRoot) {
         val root = volume?.root ?: return@LaunchedEffect
-        val (b, m) = withContext(Dispatchers.IO) {
-            scanWhatsAppBackups(root).filter { it.path !in removed } to scanWhatsAppForgottenMedia(root, removed)
+        val (protected, old, media) = withContext(Dispatchers.IO) {
+            Triple(
+                WhatsAppBackupProtection.protectedBackups(root).filter { it.path !in removed },
+                scanWhatsAppBackups(root).filter { it.path !in removed },
+                scanWhatsAppForgottenMedia(root, removed)
+            )
         }
-        waBackups = b
-        waMedia = m
-        selectedLarge = selectedLarge.filter { p -> b.none { it.path == p } && result?.files?.any { it.file.path == p } == true }.toSet()
+        waProtected = protected
+        waBackups = old
+        waMedia = media
+        val oldPaths = old.map { it.path }.toSet()
+        selectedLarge = selectedLarge.filter { p ->
+            p !in oldPaths && !WhatsAppBackupProtection.isProtected(File(p)) &&
+                result?.files?.any { it.file.path == p } == true
+        }.toSet()
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -880,7 +900,7 @@ fun AnalyzerScreen(nav: NavController) {
                     FilterChip(
                         selectedRoot == v.root.path,
                         { selectedRoot = v.root.path },
-                        label = { Text(if (v.name == "Internal storage") "Main storage" else v.name) }
+                        label = { Text(FileOps.ltr(if (v.name == "Internal storage") "Main storage" else v.name)) }
                     )
                 }
             }
@@ -899,12 +919,12 @@ fun AnalyzerScreen(nav: NavController) {
                 CircularProgressIndicator()
                 Text("Analyzing...", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    currentFile.ifBlank { "Preparing..." },
+                    FileOps.ltr(currentFile.ifBlank { "Preparing..." }),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-                Text("$scannedCount items scanned", style = MaterialTheme.typography.labelMedium,
+                Text(FileOps.ltr("${FileOps.count(scannedCount, "item")} scanned"), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton({ scanJob?.cancel() }) { Text("Cancel scan") }
             }
@@ -946,9 +966,11 @@ fun AnalyzerScreen(nav: NavController) {
                 3 -> res.dirs.values.filter { it.items == 0 && it.file.path != vol.root.path && it.file.path !in removed }
                     .take(300).map { "empty" to it.file }
                 else -> (res.files.filter {
-                        it.file.extension.lowercase() in setOf("tmp", "log", "bak", "temp") || it.file.name.endsWith("~")
+                        (it.file.extension.lowercase() in setOf("tmp", "log", "bak", "temp") || it.file.name.endsWith("~")) &&
+                            hasKnownSource(it.file) && !WhatsAppBackupProtection.isProtected(it.file)
                     }.map { FileOps.formatSize(it.size) to it.file } +
-                    res.dirs.values.filter { it.file.name == ".thumbnails" }.map { "folder" to it.file })
+                    res.dirs.values.filter { it.file.name == ".thumbnails" && hasKnownSource(it.file) }
+                        .map { "folder" to it.file })
                     .filter { it.second.path !in removed }.take(300)
                 }
             }
@@ -970,7 +992,7 @@ fun AnalyzerScreen(nav: NavController) {
                     if (dupScanning) {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                         Text("Analyzing duplicate files...", style = MaterialTheme.typography.titleSmall)
-                        Text(dupCurrent, style = MaterialTheme.typography.bodySmall,
+                        Text(FileOps.ltr(dupCurrent), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         OutlinedButton({ dupJob?.cancel() }) { Text("Cancel") }
@@ -983,11 +1005,20 @@ fun AnalyzerScreen(nav: NavController) {
             } else {
                 LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
                     items(cleanList, key = { it.second.path }, contentType = { "row" }) { (info, f) ->
+                        val isProtected = WhatsAppBackupProtection.isProtected(f)
                         ListItem(
-                            headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text("$info - ${f.parent}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            headlineContent = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(FileOps.ltr("$info - ${if (isProtected) "Protected WhatsApp backup" else f.parent}"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             trailingContent = {
-                                IconButton({ trash(f) }) { Icon(LucideIcons.Delete, "Move to recycle bin") }
+                                if (isProtected) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(LucideIcons.Lock, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Protected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                } else {
+                                    IconButton({ trash(f) }) { Icon(LucideIcons.Delete, "Move to recycle bin") }
+                                }
                             }
                         )
                     }
@@ -1011,18 +1042,18 @@ fun AnalyzerScreen(nav: NavController) {
                 }) { Icon(LucideIcons.ArrowBack, "Up") }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (drill == vol.root.path) "Main storage" else File(drill).name,
+                        FileOps.ltr(if (drill == vol.root.path) "Main storage" else File(drill).name),
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
-                    Text(drill, style = MaterialTheme.typography.bodySmall,
+                    Text(FileOps.ltr(drill), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (checkedEntries.isNotEmpty()) {
                     TextButton({
                         trashAll(checkedEntries.map { File(it) })
-                    }) { Text("Delete ${checkedEntries.size} to bin") }
+                    }) { Text(FileOps.ltr("Delete ${checkedEntries.size} to bin")) }
                 }
             }
             HorizontalDivider()
@@ -1038,7 +1069,8 @@ fun AnalyzerScreen(nav: NavController) {
                                 checkedEntries = if (on) checkedEntries + e.file.path else checkedEntries - e.file.path
                             },
                             onClick = { if (e.isDir) folderPath = e.file.path },
-                            onDelete = { trash(e.file) }
+                            onDelete = { trash(e.file) },
+                            protected = !e.isDir && WhatsAppBackupProtection.isProtected(e.file)
                         )
                     }
                 }
@@ -1067,19 +1099,19 @@ fun AnalyzerScreen(nav: NavController) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (vol.name == "Internal storage") "Main storage" else vol.name,
+                                FileOps.ltr(if (vol.name == "Internal storage") "Main storage" else vol.name),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                "${FileOps.formatSize(vol.free)} free",
+                                FileOps.ltr("${FileOps.formatSize(vol.free)} free"),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Text(
-                            "${((1f - usedFrac) * 100).toInt()}% free",
+                            FileOps.ltr("${((1f - usedFrac) * 100).toInt()}% free"),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -1089,35 +1121,37 @@ fun AnalyzerScreen(nav: NavController) {
                             modifier = Modifier.fillMaxWidth().height(6.dp)
                         )
                         Text(
-                            "${FileOps.formatSize(used)} used of ${FileOps.formatSize(vol.total)} - ${res.scanned} items scanned",
+                            FileOps.ltr("${FileOps.formatSize(used)} used of ${FileOps.formatSize(vol.total)} - ${FileOps.count(res.scanned, "item")} scanned"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         analyzerCategories.chunked(2).forEach { pair ->
-                            Row(Modifier.fillMaxWidth()) {
-                                pair.forEach { cat ->
-                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            when (cat) {
-                                                "Images" -> LucideIcons.Image
-                                                "Audio" -> LucideIcons.MusicNote
-                                                "Videos" -> LucideIcons.PlayCircle
-                                                "Documents" -> LucideIcons.Description
-                                                "Archives" -> LucideIcons.Archive
-                                                else -> LucideIcons.MoreHoriz
-                                            },
-                                            null, Modifier.size(20.dp)
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(cat, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                        Text(
-                                            FileOps.formatSize(res.categories[cat] ?: 0L),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Row(Modifier.fillMaxWidth()) {
+                                    pair.forEach { cat ->
+                                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                when (cat) {
+                                                    "Images" -> LucideIcons.Image
+                                                    "Audio" -> LucideIcons.MusicNote
+                                                    "Videos" -> LucideIcons.PlayCircle
+                                                    "Documents" -> LucideIcons.Description
+                                                    "Archives" -> LucideIcons.Archive
+                                                    else -> LucideIcons.MoreHoriz
+                                                },
+                                                null, Modifier.size(20.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(cat, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                            Text(
+                                                FileOps.ltr(FileOps.formatSize(res.categories[cat] ?: 0L)),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                                 }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                         HorizontalDivider()
@@ -1135,7 +1169,7 @@ fun AnalyzerScreen(nav: NavController) {
                             modifier = Modifier.weight(1f))
                         if (checkedEntries.isNotEmpty()) {
                             TextButton({ trashAll(checkedEntries.map { File(it) }) }) {
-                                Text("Delete ${checkedEntries.size} to bin")
+                                Text(FileOps.ltr("Delete ${checkedEntries.size} to bin"))
                             }
                         }
                     }
@@ -1149,7 +1183,8 @@ fun AnalyzerScreen(nav: NavController) {
                             checkedEntries = if (on) checkedEntries + e.file.path else checkedEntries - e.file.path
                         },
                         onClick = { if (e.isDir) folderPath = e.file.path },
-                        onDelete = { trash(e.file) }
+                        onDelete = { trash(e.file) },
+                        protected = !e.isDir && WhatsAppBackupProtection.isProtected(e.file)
                     )
                 }
             }
@@ -1160,7 +1195,7 @@ fun AnalyzerScreen(nav: NavController) {
                             Text("Apps", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                FileOps.formatSize(apps.sumOf { it.size }),
+                                FileOps.ltr(FileOps.formatSize(apps.sumOf { it.size })),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -1177,8 +1212,8 @@ fun AnalyzerScreen(nav: NavController) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 AnalyzerAppIcon(a.pkg)
                                 Spacer(Modifier.width(10.dp))
-                                Text(a.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(FileOps.formatSize(a.size), color = MaterialTheme.colorScheme.primary)
+                                Text(FileOps.ltr(a.label), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(FileOps.ltr(FileOps.formatSize(a.size)), color = MaterialTheme.colorScheme.primary)
                             }
                         }
                         if (apps.isEmpty()) Text("No apps measured yet", style = MaterialTheme.typography.bodySmall)
@@ -1196,7 +1231,7 @@ fun AnalyzerScreen(nav: NavController) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             VxRedWarning("Warning: uninstalling removes the app and all its data.")
                             Button({ confirmUninstall = true }, Modifier.fillMaxWidth()) {
-                                Text("Uninstall selected (${checkedApps.size})")
+                                Text(FileOps.ltr("Uninstall selected (${checkedApps.size})"))
                             }
                         }
                     }
@@ -1207,10 +1242,10 @@ fun AnalyzerScreen(nav: NavController) {
                             checkedApps = if (a.pkg in checkedApps) checkedApps - a.pkg else checkedApps + a.pkg
                         },
                         leadingContent = { AnalyzerAppIcon(a.pkg) },
-                        headlineContent = { Text(a.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        headlineContent = { Text(FileOps.ltr(a.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {
                             Text(
-                                "${FileOps.formatSize(a.size)}${if (a.system) " - system app" else ""}",
+                                FileOps.ltr("${FileOps.formatSize(a.size)}${if (a.system) " - system app" else ""}"),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         },
@@ -1228,7 +1263,8 @@ fun AnalyzerScreen(nav: NavController) {
                 }
             }
             item(key = "large-card") {
-                val selectedItems = large.filter { it.file.path in selectedLarge }
+                val selectedItems = large.filter { it.file.path in selectedLarge && !WhatsAppBackupProtection.isProtected(it.file) }
+                val selectableLarge = large.filter { !WhatsAppBackupProtection.isProtected(it.file) }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1236,7 +1272,7 @@ fun AnalyzerScreen(nav: NavController) {
                                 fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                FileOps.formatSize(large.sumOf { it.size }),
+                                FileOps.ltr(FileOps.formatSize(large.sumOf { it.size })),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -1247,10 +1283,10 @@ fun AnalyzerScreen(nav: NavController) {
                             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
-                                        Text("${selectedItems.size} selected", style = MaterialTheme.typography.titleSmall)
-                                        Text(FileOps.formatSize(selectedItems.sumOf { it.size }), style = MaterialTheme.typography.bodySmall)
+                                        Text(FileOps.ltr("${selectedItems.size} selected"), style = MaterialTheme.typography.titleSmall)
+                                        Text(FileOps.ltr(FileOps.formatSize(selectedItems.sumOf { it.size })), style = MaterialTheme.typography.bodySmall)
                                     }
-                                    TextButton({ selectedLarge = large.map { it.file.path }.toSet() }) { Text("Select all") }
+                                    TextButton({ selectedLarge = selectableLarge.map { it.file.path }.toSet() }) { Text("Select all") }
                                     TextButton({ selectedLarge = emptySet() }) { Text("Cancel") }
                                 }
                             }
@@ -1258,30 +1294,41 @@ fun AnalyzerScreen(nav: NavController) {
                                 { confirmLarge = selectedItems },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                            ) { Text("Delete selected (${selectedItems.size})") }
+                            ) { Text(FileOps.ltr("Delete selected (${selectedItems.size})")) }
                         }
                         large.take(2).forEach { f ->
                             val checked = f.file.path in selectedLarge
+                            val isProtected = WhatsAppBackupProtection.isProtected(f.file)
                             Row(
-                                Modifier.fillMaxWidth().combinedClickable(
-                                    onClick = {
-                                        if (selectedLarge.isNotEmpty()) selectedLarge = if (checked) selectedLarge - f.file.path else selectedLarge + f.file.path
-                                        else confirmLarge = listOf(f)
-                                    },
-                                    onLongClick = { selectedLarge = selectedLarge + f.file.path }
+                                Modifier.fillMaxWidth().then(
+                                    if (isProtected) Modifier else Modifier.combinedClickable(
+                                        onClick = {
+                                            if (selectedLarge.isNotEmpty()) selectedLarge = if (checked) selectedLarge - f.file.path else selectedLarge + f.file.path
+                                            else confirmLarge = listOf(f)
+                                        },
+                                        onLongClick = { selectedLarge = selectedLarge + f.file.path }
+                                    )
                                 ).padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (selectedLarge.isNotEmpty()) Checkbox(checked, { on -> selectedLarge = if (on) selectedLarge + f.file.path else selectedLarge - f.file.path })
+                                if (selectedLarge.isNotEmpty() && !isProtected) Checkbox(checked, { on -> selectedLarge = if (on) selectedLarge + f.file.path else selectedLarge - f.file.path })
                                 Column(Modifier.weight(1f)) {
-                                    Text(f.file.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(f.file.parent.orEmpty(), style = MaterialTheme.typography.bodySmall,
+                                    Text(FileOps.ltr(f.file.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(FileOps.ltr(f.file.parent.orEmpty()), style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                Text(FileOps.formatSize(f.size), color = MaterialTheme.colorScheme.primary)
-                                IconButton({ confirmLarge = listOf(f) }) {
-                                    Icon(LucideIcons.Delete, "Move to recycle bin")
+                                Text(FileOps.ltr(FileOps.formatSize(f.size)), color = MaterialTheme.colorScheme.primary)
+                                if (isProtected) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(LucideIcons.Lock, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Protected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                } else {
+                                    IconButton({ confirmLarge = listOf(f) }) {
+                                        Icon(LucideIcons.Delete, "Move to recycle bin")
+                                    }
                                 }
                             }
                         }
@@ -1297,21 +1344,31 @@ fun AnalyzerScreen(nav: NavController) {
             if (moreLarge) {
                 items(large, key = { "large:" + it.file.path }, contentType = { "file" }) { f ->
                     val checked = f.file.path in selectedLarge
+                    val isProtected = WhatsAppBackupProtection.isProtected(f.file)
                     ListItem(
-                        modifier = Modifier.combinedClickable(
+                        modifier = if (isProtected) Modifier else Modifier.combinedClickable(
                             onClick = {
                                 if (selectedLarge.isNotEmpty()) selectedLarge = if (checked) selectedLarge - f.file.path else selectedLarge + f.file.path
                             },
                             onLongClick = { selectedLarge = selectedLarge + f.file.path }
                         ),
-                        headlineContent = { Text(f.file.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        headlineContent = { Text(FileOps.ltr(f.file.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {
-                            Text("${FileOps.formatSize(f.size)} - ${f.file.parent}",
+                            Text(FileOps.ltr(if (isProtected) "Protected WhatsApp backup - ${FileOps.formatSize(f.size)}"
+                                else "${FileOps.formatSize(f.size)} - ${f.file.parent}"),
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         },
-                        leadingContent = { if (selectedLarge.isNotEmpty()) Checkbox(checked, { on -> selectedLarge = if (on) selectedLarge + f.file.path else selectedLarge - f.file.path }) },
+                        leadingContent = { if (selectedLarge.isNotEmpty() && !isProtected) Checkbox(checked, { on -> selectedLarge = if (on) selectedLarge + f.file.path else selectedLarge - f.file.path }) },
                         trailingContent = {
-                            IconButton({ confirmLarge = listOf(f) }) { Icon(LucideIcons.Delete, "Move to recycle bin") }
+                            if (isProtected) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(LucideIcons.Lock, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Protected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                }
+                            } else {
+                                IconButton({ confirmLarge = listOf(f) }) { Icon(LucideIcons.Delete, "Move to recycle bin") }
+                            }
                         }
                     )
                 }
@@ -1321,20 +1378,37 @@ fun AnalyzerScreen(nav: NavController) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("WhatsApp cleaner", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Text("Local-only suggestions. Nothing is uploaded or sent.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (waProtected.isNotEmpty()) {
+                            Text("Protected backups", style = MaterialTheme.typography.titleSmall)
+                            waProtected.take(4).forEach { f ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(LucideIcons.Lock, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(6.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(FileOps.ltr(f.name), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(FileOps.ltr(FileOps.formatSize(f.length())), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Text("Protected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                            if (waProtected.size > 4) Text(FileOps.ltr("+${waProtected.size - 4} more protected"), style = MaterialTheme.typography.bodySmall)
+                            Text("Protected: current and newest dated backups can't be deleted.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            HorizontalDivider()
+                        }
                         val oldCount = waBackups.size
                         val oldSize = waBackups.sumOf { it.length() }
                         Text("Old chat backups (msgstore-YYYY-MM-DD*.db.crypt*)", style = MaterialTheme.typography.titleSmall)
                         Text(
                             if (oldCount == 0) "No old backups to clean. Current backup and newest dated backup are kept."
-                            else "$oldCount old backup(s) can be removed, keeping the current msgstore.db.crypt* and the newest dated backup.",
+                            else FileOps.ltr("${FileOps.count(oldCount, "old backup")} can be removed, keeping the current msgstore.db.crypt* and the newest dated backup."),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (oldCount > 0) {
-                            Text("Total: ${FileOps.formatSize(oldSize)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            Text(FileOps.ltr("Total: ${FileOps.formatSize(oldSize)}"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                             waBackups.take(3).forEach { f ->
-                                Text("• ${f.name} (${FileOps.formatSize(f.length())})", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(FileOps.ltr("• ${f.name} (${FileOps.formatSize(f.length())})"), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            if (oldCount > 3) Text("• +${oldCount - 3} more", style = MaterialTheme.typography.bodySmall)
+                            if (oldCount > 3) Text(FileOps.ltr("• +${oldCount - 3} more"), style = MaterialTheme.typography.bodySmall)
                             Button(
                                 { confirmWa = waBackups.toList() },
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
@@ -1345,12 +1419,12 @@ fun AnalyzerScreen(nav: NavController) {
                         if (waMedia.isEmpty()) {
                             Text("No obvious forgotten duplicate/large WhatsApp media found.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
-                            Text("${waMedia.size} item(s) found for review (${FileOps.formatSize(waMedia.sumOf { it.size })}). Nothing is deleted automatically.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(FileOps.ltr("${FileOps.count(waMedia.size, "item")} found for review (${FileOps.formatSize(waMedia.sumOf { it.size })}). Nothing is deleted automatically."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             waMedia.take(5).forEach { f ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(f.file.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(FileOps.formatSize(f.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(FileOps.ltr(f.file.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(FileOps.ltr(FileOps.formatSize(f.size)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     IconButton({ confirmLarge = listOf(f) }) { Icon(LucideIcons.Delete, "Move to recycle bin") }
                                 }
@@ -1383,63 +1457,69 @@ fun AnalyzerScreen(nav: NavController) {
         }
     }
 
-    confirmLarge?.let { items ->
-        val total = items.sumOf { it.size }
-        val single = items.singleOrNull()
-        AlertDialog(
-            onDismissRequest = { confirmLarge = null },
-            title = { Text(if (single != null) "Move to recycle bin?" else "Move ${items.size} files to recycle bin?") },
-            text = {
-                Text(
-                    if (single != null)
-                        "${single.file.name}\n${FileOps.formatSize(single.size)}\n\nThis file will be moved to the recycle bin. You can restore it later."
-                    else
-                        "${items.size} files (${FileOps.formatSize(total)}) will be moved to the recycle bin. You can restore them later."
-                )
-            },
-            confirmButton = {
-                TextButton({
-                    val toDelete = items.map { it.file }
-                    confirmLarge = null
-                    selectedLarge = selectedLarge - items.map { it.file.path }.toSet()
-                    trashAll(toDelete, report = true)
-                }) { Text("Move to recycle bin") }
-            },
-            dismissButton = { TextButton({ confirmLarge = null }) { Text("Cancel") } }
-        )
+    confirmLarge?.let { rawItems ->
+        val items = rawItems.filterNot { WhatsAppBackupProtection.isProtected(it.file) }
+        if (items.isNotEmpty()) {
+            val total = items.sumOf { it.size }
+            val single = items.singleOrNull()
+            AlertDialog(
+                onDismissRequest = { confirmLarge = null },
+                title = { Text(if (single != null) "Move to recycle bin?" else FileOps.ltr("Move ${FileOps.count(items.size, "file")} to recycle bin?")) },
+                text = {
+                    Text(FileOps.ltr(
+                        if (single != null)
+                            "${single.file.name}\n${FileOps.formatSize(single.size)}\n\nThis file will be moved to the recycle bin. You can restore it later."
+                        else
+                            "${FileOps.count(items.size, "file")} (${FileOps.formatSize(total)}) will be moved to the recycle bin. You can restore them later."
+                    ))
+                },
+                confirmButton = {
+                    TextButton({
+                        val toDelete = items.map { it.file }
+                        confirmLarge = null
+                        selectedLarge = selectedLarge - items.map { it.file.path }.toSet()
+                        trashAll(toDelete, report = true)
+                    }) { Text("Move to recycle bin") }
+                },
+                dismissButton = { TextButton({ confirmLarge = null }) { Text("Cancel") } }
+            )
+        }
     }
 
-    confirmWa?.let { files ->
-        val total = files.sumOf { it.length() }
-        AlertDialog(
-            onDismissRequest = { confirmWa = null },
-            title = { Text("Delete old WhatsApp backups?") },
-            text = {
-                Text("${files.size} old backup(s) (${FileOps.formatSize(total)}) will be moved to the recycle bin. The current msgstore.db.crypt* and the newest dated backup will be kept.")
-            },
-            confirmButton = {
-                TextButton({
-                    val toDelete = files.toList()
-                    confirmWa = null
-                    trashAll(toDelete, report = true)
-                }) { Text("Move to recycle bin") }
-            },
-            dismissButton = { TextButton({ confirmWa = null }) { Text("Cancel") } }
-        )
+    confirmWa?.let { rawFiles ->
+        val files = rawFiles.filterNot { WhatsAppBackupProtection.isProtected(it) }
+        if (files.isNotEmpty()) {
+            val total = files.sumOf { it.length() }
+            AlertDialog(
+                onDismissRequest = { confirmWa = null },
+                title = { Text("Delete old WhatsApp backups?") },
+                text = {
+                    Text(FileOps.ltr("${FileOps.count(files.size, "old backup")} (${FileOps.formatSize(total)}) will be moved to the recycle bin. The current msgstore.db.crypt* and the newest dated backup will be kept."))
+                },
+                confirmButton = {
+                    TextButton({
+                        val toDelete = files.toList()
+                        confirmWa = null
+                        trashAll(toDelete, report = true)
+                    }) { Text("Move to recycle bin") }
+                },
+                dismissButton = { TextButton({ confirmWa = null }) { Text("Cancel") } }
+            )
+        }
     }
 
     if (confirmUninstall) {
         val chosen = apps.filter { it.pkg in checkedApps }
         AlertDialog(
             onDismissRequest = { confirmUninstall = false },
-            title = { Text("Uninstall ${chosen.size} apps?") },
+            title = { Text(FileOps.ltr(if (chosen.size == 1) "Uninstall 1 app?" else "Uninstall ${chosen.size} apps?")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     VxRedWarning("Warning: the apps and all their data will be removed. This cannot be undone.")
                     Text(
-                        chosen.joinToString("\n") { "- ${it.label} (${FileOps.formatSize(it.size)})" } +
+                        FileOps.ltr(chosen.joinToString("\n") { "- ${it.label} (${FileOps.formatSize(it.size)})" } +
                             if (PrivilegedAccess.enabled) "\n\nRuns through Shizuku (or Root)."
-                            else "\n\nAndroid will ask you to confirm each app.",
+                            else "\n\nAndroid will ask you to confirm each app."),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -1457,11 +1537,11 @@ fun AnalyzerScreen(nav: NavController) {
                             runCatching {
                                 dev.mahmoud.matixfiles.data.files.ApkTools.uninstallMany(targets) { }
                             }.onSuccess {
-                                Toast.makeText(ctx, it, Toast.LENGTH_LONG).show()
+                                Toast.makeText(ctx, FileOps.ltr(it), Toast.LENGTH_LONG).show()
                                 checkedApps = emptySet()
                                 startScan()
                             }.onFailure {
-                                Toast.makeText(ctx, "Failed: ${it.message}", Toast.LENGTH_LONG).show()
+                                Toast.makeText(ctx, FileOps.ltr("Failed: ${it.message}"), Toast.LENGTH_LONG).show()
                             }
                         }
                     } else {

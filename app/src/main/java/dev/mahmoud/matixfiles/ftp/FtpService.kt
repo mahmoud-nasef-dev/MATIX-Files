@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.IBinder
 import androidx.core.content.ContextCompat
+import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.ui.MainActivity
 import dev.mahmoud.matixfiles.work.Notif
 import kotlinx.coroutines.CoroutineScope
@@ -59,7 +60,7 @@ class FtpService : Service() {
         return Notification.Builder(this, Notif.CH_SHARE)
             .setSmallIcon(R.drawable.ic_stat_matix)
             .setContentTitle("MATIX Files FTP server")
-            .setContentText(text)
+            .setContentText(FileOps.ltr(text))
             .setContentIntent(open)
             .setOngoing(true)
             .addAction(Notification.Action.Builder(Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel), "Stop", stop).build())

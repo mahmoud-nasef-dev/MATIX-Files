@@ -150,7 +150,7 @@ fun CloudMediaScreen(nav: NavController) {
             Toast.makeText(
                 ctx,
                 when {
-                    added > 0 -> "$added file${if (added == 1) "" else "s"} queued" + if (!onceOnly) ". Auto upload is on." else ""
+                    added > 0 -> FileOps.ltr("${FileOps.count(added, "file")} queued") + if (!onceOnly) ". Auto upload is on." else ""
                     !onceOnly -> "Auto upload is on. Nothing new to upload right now."
                     else -> "Nothing new to upload"
                 },
@@ -168,7 +168,7 @@ fun CloudMediaScreen(nav: NavController) {
                         Column(Modifier.weight(1f)) {
                             Text("Auto upload", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                if (backupOn) "On · new files upload every $interval (change in Settings)" else "Off · turns on when you tap Auto upload",
+                                FileOps.ltr(if (backupOn) "On · new files upload every $interval (change in Settings)" else "Off · turns on when you tap Auto upload"),
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline
                             )
                             AdvancedWarning("Advanced warning: large folders can hit Telegram flood-wait limits; uploads then pause and continue automatically.")
@@ -198,19 +198,19 @@ fun CloudMediaScreen(nav: NavController) {
                 Text("Upload to", Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(targets, key = { it.chatId }, contentType = { "row" }) { t ->
-                        FilterChip(t.chatId in chats, { chats = if (t.chatId in chats) chats - t.chatId else chats + t.chatId }, label = { Text(t.title, maxLines = 1) })
+                        FilterChip(t.chatId in chats, { chats = if (t.chatId in chats) chats - t.chatId else chats + t.chatId }, label = { Text(FileOps.ltr(t.title), maxLines = 1) })
                     }
                 }
             }
             LazyRow(Modifier.padding(top = 8.dp), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(listOf("All", "Images", "Videos", "Audio").withIndex().toList()) { (i, label) ->
-                    FilterChip(kind == i, { kind = i }, label = { Text(label) })
+                    FilterChip(kind == i, { kind = i }, label = { Text(FileOps.ltr(label)) })
                 }
             }
             val all = shown.isNotEmpty() && shown.all { it.path in picked }
             Row(Modifier.fillMaxWidth().padding(16.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (picked.isEmpty()) "${shown.size} folders" else "${picked.size} selected",
+                    FileOps.ltr(if (picked.isEmpty()) "${FileOps.count(shown.size, "folder")}" else "${picked.size} selected"),
                     Modifier.weight(1f), style = MaterialTheme.typography.labelLarge
                 )
                 TextButton({ picked = if (all) emptySet() else picked + shown.map { it.path } }, enabled = shown.isNotEmpty()) { Text(if (all) "Clear" else "Select all") }
@@ -229,15 +229,15 @@ fun CloudMediaScreen(nav: NavController) {
                                     Icon(LucideIcons.Folder, null, tint = MaterialTheme.colorScheme.primary)
                                 }
                             },
-                            headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            headlineContent = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
                                 val parts = buildList {
-                                    if (f.images > 0 && (kind == 0 || kind == 1)) add("${f.images} photo${if (f.images == 1) "" else "s"}")
-                                    if (f.videos > 0 && (kind == 0 || kind == 2)) add("${f.videos} video${if (f.videos == 1) "" else "s"}")
-                                    if (f.audio > 0 && (kind == 0 || kind == 3)) add("${f.audio} audio")
+                                    if (f.images > 0 && (kind == 0 || kind == 1)) add("${FileOps.count(f.images, "photo")}")
+                                    if (f.videos > 0 && (kind == 0 || kind == 2)) add("${FileOps.count(f.videos, "video")}")
+                                    if (f.audio > 0 && (kind == 0 || kind == 3)) add("${FileOps.count(f.audio, "audio", "audio")}")
                                     add(FileOps.formatSize(f.bytes))
                                 }
-                                Text(parts.joinToString(" • ") + if (auto) " • Auto upload" else "", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(FileOps.ltr(parts.joinToString(" • ") + if (auto) " • Auto upload" else ""), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             },
                             trailingContent = {
                                 if (auto) IconButton({

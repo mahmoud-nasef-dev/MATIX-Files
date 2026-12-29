@@ -14,6 +14,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.mahmoud.matixfiles.data.files.FileOps
 import java.io.File
 
 /**
@@ -54,8 +55,8 @@ fun PickerBar(count: Int, onSelect: () -> Unit, onCancel: () -> Unit, modifier: 
     Surface(modifier, shape = MaterialTheme.shapes.extraLarge, tonalElevation = 6.dp, shadowElevation = 8.dp) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onCancel) { Text("Cancel") }
-            Text("$count selected", style = MaterialTheme.typography.labelLarge)
-            Button(onSelect, enabled = count > 0) { Text(if (count > 1) "Select $count" else "Select") }
+            Text(FileOps.ltr("$count selected"), style = MaterialTheme.typography.labelLarge)
+            Button(onSelect, enabled = count > 0) { Text(if (count > 1) FileOps.ltr("Select $count") else "Select") }
         }
     }
 }

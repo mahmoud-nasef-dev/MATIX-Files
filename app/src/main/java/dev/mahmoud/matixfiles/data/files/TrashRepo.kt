@@ -28,6 +28,7 @@ class TrashRepo(private val dao: TrashDao, private val settings: Settings, priva
     private fun dir() = File(Environment.getExternalStorageDirectory(), ".VaultXTrash").apply { mkdirs() }
 
     suspend fun trash(f: File, progress: FileOps.Progress? = null, knownSize: Long = -1L) = withContext(Dispatchers.IO) {
+        require(!WhatsAppBackupProtection.isProtected(f)) { "Protected WhatsApp backup" }
         // Android/data & Android/obb (Root/Shizuku): the recycle bin cannot hold them, so they are deleted for good.
         if (dev.mahmoud.matixfiles.data.files.PrivilegedAccess.shouldUse(f)) {
             progress?.report(0, 0, f.name)
@@ -51,6 +52,7 @@ class TrashRepo(private val dao: TrashDao, private val settings: Settings, priva
 
     /** Deletes for good: nothing goes to the recycle bin. */
     suspend fun deleteNow(f: File, progress: FileOps.Progress? = null) = withContext(Dispatchers.IO) {
+        require(!WhatsAppBackupProtection.isProtected(f)) { "Protected WhatsApp backup" }
         // deleteTree reports items deleted and honours notification Cancel between items.
         FileOps.deleteTree(f, progress)
     }
@@ -128,8 +130,8 @@ class TrashRepo(private val dao: TrashDao, private val settings: Settings, priva
         val n = NotificationCompat.Builder(ctx, Notif.CH_TRASH)
             .setSmallIcon(R.drawable.ic_stat_matix)
             .setContentTitle("Recycle bin auto-clean")
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentText(FileOps.ltr(text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(FileOps.ltr(text)))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

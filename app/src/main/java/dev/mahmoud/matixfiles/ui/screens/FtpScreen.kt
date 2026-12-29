@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import dev.mahmoud.matixfiles.VaultXApp
+import dev.mahmoud.matixfiles.data.files.FileOps
 import dev.mahmoud.matixfiles.ftp.FtpService
 import kotlinx.coroutines.launch
 import java.security.SecureRandom
@@ -89,7 +90,7 @@ fun FtpScreen(nav: NavController) {
                 Text("Read only (no upload, delete or rename)")
             }
 
-            error?.let { Text("Could not start: $it", color = MaterialTheme.colorScheme.error) }
+            error?.let { Text(FileOps.ltr("Could not start: $it"), color = MaterialTheme.colorScheme.error) }
 
             if (!running) {
                 Button({
@@ -115,13 +116,13 @@ fun FtpScreen(nav: NavController) {
                         if (i.addresses.isEmpty()) Text("No network address found. Connect to Wi-Fi or turn on the hotspot.")
                         i.addresses.forEach { a ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(a, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                Text(FileOps.ltr(a), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                                 IconButton({ copy(a) }) { Icon(LucideIcons.ContentCopy, "Copy") }
                             }
                         }
-                        Text("Username: ${i.user}")
+                        Text(FileOps.ltr("Username: ${i.user}"))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Password: ${i.pass}", Modifier.weight(1f))
+                            Text(FileOps.ltr("Password: ${i.pass}"), Modifier.weight(1f))
                             IconButton({ copy(i.pass) }) { Icon(LucideIcons.ContentCopy, "Copy password") }
                         }
                         if (i.readOnly) Text("Read only", style = MaterialTheme.typography.labelMedium)

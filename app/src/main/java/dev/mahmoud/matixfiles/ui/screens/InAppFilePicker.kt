@@ -58,23 +58,23 @@ fun InAppFilePicker(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onDismiss) { Icon(LucideIcons.Close, "Close") }
                     Column(Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (multi) Text(if (selected.isEmpty()) "Tap files to select" else "${selected.size} selected", style = MaterialTheme.typography.labelMedium)
+                        Text(FileOps.ltr(title), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (multi) Text(if (selected.isEmpty()) "Tap files to select" else FileOps.ltr("${selected.size} selected"), style = MaterialTheme.typography.labelMedium)
                     }
                     if (multi && selected.isNotEmpty()) {
-                        TextButton({ finish(items.filter { it.path in selected }) }) { Text("Select (${selected.size})") }
+                        TextButton({ finish(items.filter { it.path in selected }) }) { Text(FileOps.ltr("Select (${selected.size})")) }
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ up() }, enabled = cur.path != root.path) { Icon(LucideIcons.ArrowUpward, "Up") }
-                    Text(cur.path.removePrefix(root.path).ifEmpty { "/" }.let { "Internal storage$it" }, Modifier.weight(1f),
+                    Text(FileOps.ltr(cur.path.removePrefix(root.path).ifEmpty { "/" }.let { "Internal storage$it" }), Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val quick = listOf("Internal storage" to root) + listOf("Download", "DCIM", "Documents", "Pictures", "Movies", "Music")
                         .map { it to File(root, it) }.filter { it.second.isDirectory }
                     items(quick, key = { it.first }, contentType = { "row" }) { (label, dir) ->
-                        AssistChip(onClick = { cur = dir }, label = { Text(label) })
+                        AssistChip(onClick = { cur = dir }, label = { Text(FileOps.ltr(label)) })
                     }
                 }
                 HorizontalDivider(Modifier.padding(top = 4.dp))
@@ -92,8 +92,8 @@ fun InAppFilePicker(
                                 }
                             },
                             leadingContent = { Icon(if (f.isDirectory) LucideIcons.Folder else LucideIcons.InsertDriveFile, null) },
-                            headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text(remember(f.path) { if (f.isDirectory) date else "$date • ${FileOps.formatSize(f.length())}" }) },
+                            headlineContent = { Text(FileOps.ltr(f.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(FileOps.ltr(remember(f.path) { if (f.isDirectory) date else "$date • ${FileOps.formatSize(f.length())}" })) },
                             trailingContent = if (multi && f.isFile) ({ Checkbox(f.path in selected, null) }) else null
                         )
                     }
